@@ -1,0 +1,25 @@
+{
+  "name": "synt-shipping",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SYNT SHIPPING - Logistics and Shipping Management Web Application",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -n \"BACKEND,FRONTEND\" -c \"blue,cyan\" \"npm --workspace=backend run dev\" \"npm --workspace=frontend run dev\"",
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build": "npm --workspace=backend run build && npm --workspace=frontend run build",
+    "build:backend": "npm --workspace=backend run build",
+    "build:frontend": "npm --workspace=frontend run build",
+    "typecheck": "npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
+    "prisma:generate": "npm --workspace=backend run prisma:generate",
+    "prisma:migrate": "npm --workspace=backend run prisma:migrate",
+    "prisma:seed": "npm --workspace=backend run prisma:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
