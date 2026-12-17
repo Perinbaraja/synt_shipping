@@ -59,10 +59,10 @@ export const Dashboard: React.FC = () => {
           <h1 className="mt-2 text-xl font-bold text-synt-grey">
             Welcome to SYNT SHIPPING Dashboard
           </h1>
-          {/* <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-500">
             Phase 1 &amp; 2 authentication placeholder. Logistics and shipment
             modules will be mounted here in upcoming phases.
-          </p> */}
+          </p>
 
           {user ? (
             <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-gray-100 pt-6 sm:grid-cols-3">
