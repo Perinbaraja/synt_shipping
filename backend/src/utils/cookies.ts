@@ -6,12 +6,13 @@ export const REFRESH_TOKEN_COOKIE_NAME = 'synt_refresh_token';
 
 function buildRefreshCookieOptions(): CookieOptions {
   const isProduction = env.NODE_ENV === 'production';
-  const secure = env.COOKIE_SECURE || isProduction;
+  const sameSite = env.COOKIE_SAME_SITE ?? (isProduction ? 'none' : 'lax');
+  const secure = env.COOKIE_SECURE || isProduction || sameSite === 'none';
 
   return {
     httpOnly: true,
     secure,
-    sameSite: isProduction ? 'strict' : 'lax',
+    sameSite,
     path: `${env.API_PREFIX}/auth`,
     maxAge: parseDurationToMs(env.JWT_REFRESH_EXPIRES_IN),
   };
