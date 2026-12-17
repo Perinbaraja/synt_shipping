@@ -7,8 +7,8 @@ import { z } from 'zod';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { FormInput } from '../../components/ui/FormInput';
+import { useForgotPasswordMutation } from '../../hooks/useAuthQueries';
 import { AuthLayout } from '../../layouts/AuthLayout';
-import { authService } from '../../services/authService';
 import { getApiErrorMessage } from '../../utils/apiError';
 
 const forgotPasswordSchema = z.object({
@@ -22,6 +22,7 @@ const forgotPasswordSchema = z.object({
 type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 
 export const ForgotPassword: React.FC = () => {
+  const forgotPasswordMutation = useForgotPasswordMutation();
   const [serverError, setServerError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -45,7 +46,7 @@ export const ForgotPassword: React.FC = () => {
     setSuccessMessage(null);
 
     try {
-      const message = await authService.forgotPassword({
+      const message = await forgotPasswordMutation.mutateAsync({
         email: values.email.trim(),
       });
       setSuccessMessage(message);

@@ -8,8 +8,8 @@ import { SecurityIllustration } from '../../assets/SecurityIllustration';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { FormInput } from '../../components/ui/FormInput';
+import { useResetPasswordMutation } from '../../hooks/useAuthQueries';
 import { AuthLayout } from '../../layouts/AuthLayout';
-import { authService } from '../../services/authService';
 import { getApiErrorMessage } from '../../utils/apiError';
 
 const resetPasswordSchema = z
@@ -30,6 +30,7 @@ type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 export const ResetPassword: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token')?.trim() ?? '';
+  const resetPasswordMutation = useResetPasswordMutation();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export const ResetPassword: React.FC = () => {
     setSuccessMessage(null);
 
     try {
-      const message = await authService.resetPassword({
+      const message = await resetPasswordMutation.mutateAsync({
         token,
         password: values.password,
       });

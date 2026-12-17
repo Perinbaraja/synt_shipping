@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerSpec } from '../config/swagger';
 import { authRouter } from './auth.routes';
 
 const router = Router();
@@ -13,6 +15,21 @@ router.get('/health', (_req, res) => {
     },
   });
 });
+
+router.get('/docs.json', (_req, res) => {
+  res.status(200).json(swaggerSpec);
+});
+
+router.use(
+  '/docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    customSiteTitle: 'SYNT SHIPPING API Docs',
+    swaggerOptions: {
+      persistAuthorization: true,
+    },
+  })
+);
 
 router.use('/auth', authRouter);
 

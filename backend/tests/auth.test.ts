@@ -248,6 +248,19 @@ test('GET /health returns 200 OK', async () => {
   assert.equal(body.data.status, 'ok');
 });
 
+test('GET /docs.json returns OpenAPI 3.0 spec', async () => {
+  const res = await fetch(`${baseUrl}/docs.json`);
+  assert.equal(res.status, 200);
+  const spec = (await res.json()) as {
+    openapi: string;
+    info: { title: string };
+    paths: Record<string, unknown>;
+  };
+  assert.equal(spec.openapi, '3.0.3');
+  assert.equal(spec.info.title, 'SYNT SHIPPING API');
+  assert.ok('/auth/login' in spec.paths);
+});
+
 test('POST /auth/login validates input and rejects bad credentials', async () => {
   const badInputRes = await fetch(`${baseUrl}/auth/login`, {
     method: 'POST',

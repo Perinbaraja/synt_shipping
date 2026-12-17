@@ -1,41 +1,26 @@
-import React, {
-  createContext,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
-import {
-  registerSessionExpiredHandler,
-  setAccessToken,
-} from '../services/apiClient';
+import React, { useEffect } from 'react';
+import { queryClient } from '../lib/queryClient';
+import { registerSessionExpiredHandler } from '../services/apiClient';
 import { authService } from '../services/authService';
-import { LoginCredentials, User } from '../types/auth.types';
+import { useAuthStore } from '../stores/authStore';
 
-export interface AuthContextValue {
-  user: User | null;
-  isAuthenticated: boolean;
-  isInitializing: boolean;
-  login: (credentials: LoginCredentials) => Promise<User>;
-  logout: () => Promise<void>;
-}
-
-export const AuthContext = createContext<AuthContextValue | undefined>(
-  undefined
-);
-
+/**
+ * Bootstraps initial session restoration via the HttpOnly refresh cookie
+ * and keeps Zustand auth state synced when tokens expire.
+ */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [isInitializing, setIsInitializing] = useState<boolean>(true);
+  const setSession = useAuthStore((state) => state.setSession);
+  const clearSession = useAuthStore((state) => state.clearSession);
+  const setInitializing = useAuthStore((state) => state.setInitializing);
 
   useEffect(() => {
     registerSessionExpiredHandler(() => {
-      setAccessToken(null);
-      setUser(null);
+      clearSession();
+      queryClient.clear();
     });
-  }, []);
+  }, [clearSession]);
 
   useEffect(() => {
     let isMounted = true;
@@ -44,16 +29,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       try {
         const session = await authService.refresh();
         if (isMounted) {
-          setUser(session.user);
+          setSession(session.user, session.accessToken);
         }
       } catch {
         if (isMounted) {
-          setAccessToken(null);
-          setUser(null);
+          clearSession();
         }
       } finally {
         if (isMounted) {
-          setIsInitializing(false);
+          setInitializing(false);
         }
       }
     };
@@ -63,36 +47,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [setSession, clearSession, setInitializing]);
 
-  const login = useCallback(
-    async (credentials: LoginCredentials): Promise<User> => {
-      const session = await authService.login(credentials);
-      setUser(session.user);
-      return session.user;
-    },
-    []
-  );
-
-  const logout = useCallback(async (): Promise<void> => {
-    try {
-      await authService.logout();
-    } finally {
-      setAccessToken(null);
-      setUser(null);
-    }
-  }, []);
-
-  const value = useMemo<AuthContextValue>(
-    () => ({
-      user,
-      isAuthenticated: user !== null,
-      isInitializing,
-      login,
-      logout,
-    }),
-    [user, isInitializing, login, logout]
-  );
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <>{children}</>;
 };
