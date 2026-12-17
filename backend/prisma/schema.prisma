@@ -55,3 +55,15 @@ model PasswordResetToken {
   @@index([userId])
   @@map("password_reset_tokens")
 }
+
+model Tenant {
+  id           String   @id @default(uuid())
+  name         String
+  domain       String   @unique
+  logoUrl      String?  @map("logo_url")
+  faviconUrl   String?  @map("favicon_url")
+  primaryColor String   @default("#2563eb") @map("primary_color")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("tenants")
+}

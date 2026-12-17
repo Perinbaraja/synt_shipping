@@ -8,6 +8,7 @@ import { UserRole } from '@prisma/client';
 import { createApp } from '../src/app';
 import { prisma } from '../src/config/prisma';
 import { mailService } from '../src/services/mail.service';
+import { tenantService } from '../src/services/tenant.service';
 
 interface MockUser {
   id: string;
@@ -38,9 +39,20 @@ interface MockResetToken {
   createdAt: Date;
 }
 
+interface MockTenant {
+  id: string;
+  name: string;
+  domain: string;
+  logoUrl: string | null;
+  faviconUrl: string | null;
+  primaryColor: string;
+  createdAt: Date;
+}
+
 const usersStore = new Map<string, MockUser>();
 const refreshTokensStore = new Map<string, MockRefreshToken>();
 const resetTokensStore = new Map<string, MockResetToken>();
+const tenantsStore = new Map<string, MockTenant>();
 
 function setupPrismaMocks(): void {
   const userDelegate = prisma.user as unknown as Record<string, unknown>;
@@ -189,6 +201,19 @@ function setupPrismaMocks(): void {
   (prisma as unknown as Record<string, unknown>).$transaction = async (
     operations: Promise<unknown>[]
   ) => Promise.all(operations);
+
+  const tenantDelegate = prisma.tenant as unknown as Record<string, unknown>;
+  tenantDelegate.findUnique = async (args: {
+    where: { domain: string };
+    select?: Record<string, boolean>;
+  }) => {
+    for (const t of tenantsStore.values()) {
+      if (t.domain === args.where.domain) {
+        return t;
+      }
+    }
+    return null;
+  };
 }
 
 let server: Server;
@@ -213,6 +238,18 @@ beforeEach(async () => {
   usersStore.clear();
   refreshTokensStore.clear();
   resetTokensStore.clear();
+  tenantsStore.clear();
+  tenantService.clearCorsCache();
+
+  tenantsStore.set('tenant-acme', {
+    id: 'tenant-acme',
+    name: 'Acme Logistics',
+    domain: 'acme.localhost',
+    logoUrl: 'https://placehold.co/180x56',
+    faviconUrl: 'https://placehold.co/32x32',
+    primaryColor: '#0f766e',
+    createdAt: new Date(),
+  });
 
   const passwordHash = await bcrypt.hash('SecretPass123!', 4);
   usersStore.set('user-active-1', {
@@ -411,4 +448,23 @@ test('POST /auth/forgot-password and POST /auth/reset-password update password a
   } finally {
     mailService.sendPasswordResetEmail = originalSend;
   }
+});
+
+test('GET /public/tenant-config normalizes domain and returns 404 when unknown', async () => {
+  const okRes = await fetch(
+    `${baseUrl}/public/tenant-config?domain=ACME.LOCALHOST:5173`
+  );
+  assert.equal(okRes.status, 200);
+  const okBody = (await okRes.json()) as {
+    success: boolean;
+    data: { id: string; name: string; primaryColor: string };
+  };
+  assert.equal(okBody.success, true);
+  assert.equal(okBody.data.name, 'Acme Logistics');
+  assert.equal(okBody.data.primaryColor, '#0f766e');
+
+  const notFoundRes = await fetch(
+    `${baseUrl}/public/tenant-config?domain=unknown.example.com`
+  );
+  assert.equal(notFoundRes.status, 404);
 });

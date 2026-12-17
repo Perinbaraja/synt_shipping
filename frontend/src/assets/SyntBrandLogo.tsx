@@ -1,16 +1,146 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useTenant } from '../hooks/useTenant';
 
 interface SyntBrandLogoProps {
   className?: string;
+  compact?: boolean;
 }
 
+const DefaultBrandIcon: React.FC<{ className?: string }> = ({
+  className = 'h-28 w-28 sm:h-32 sm:w-32',
+}) => (
+  <svg
+    className={`relative drop-shadow-lg ${className}`}
+    viewBox="0 0 160 160"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    role="img"
+    aria-label="Default shipping logo"
+  >
+    <defs>
+      <linearGradient
+        id="syntBadgeGradient"
+        x1="16"
+        y1="12"
+        x2="144"
+        y2="148"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop offset="0%" stopColor="var(--primary-color, #2D70B8)" />
+        <stop offset="55%" stopColor="#304FA0" />
+        <stop offset="100%" stopColor="#20236B" />
+      </linearGradient>
+    </defs>
+
+    <rect
+      x="14"
+      y="14"
+      width="132"
+      height="132"
+      rx="34"
+      fill="url(#syntBadgeGradient)"
+    />
+    <rect
+      x="20"
+      y="20"
+      width="120"
+      height="120"
+      rx="28"
+      stroke="#FFFFFF"
+      strokeOpacity="0.18"
+      strokeWidth="1.5"
+    />
+
+    <path
+      d="M32 68H50"
+      stroke="#FFFFFF"
+      strokeWidth="4"
+      strokeLinecap="round"
+      opacity="0.9"
+    />
+    <path
+      d="M26 82H46"
+      stroke="#FFFFFF"
+      strokeWidth="4"
+      strokeLinecap="round"
+      opacity="0.65"
+    />
+    <path
+      d="M34 96H48"
+      stroke="#FFFFFF"
+      strokeWidth="4"
+      strokeLinecap="round"
+      opacity="0.4"
+    />
+
+    <path
+      d="M88 42L122 60V98L88 116L54 98V60L88 42Z"
+      fill="rgba(255, 255, 255, 0.12)"
+      stroke="#FFFFFF"
+      strokeWidth="4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M54 60L88 78L122 60L88 42L54 60Z"
+      fill="rgba(255, 255, 255, 0.2)"
+      stroke="#FFFFFF"
+      strokeWidth="4"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M88 78V116"
+      stroke="#FFFFFF"
+      strokeWidth="4"
+      strokeLinecap="round"
+    />
+    <path
+      d="M71 51L105 69"
+      stroke="#FFFFFF"
+      strokeWidth="3"
+      strokeLinecap="round"
+      opacity="0.95"
+    />
+  </svg>
+);
+
 /**
- * Modern SYNT SHIPPING emblem & wordmark.
- * Replaceable via /assets/synt-cloud-logo.svg or this component.
+ * Renders the active tenant's logoUrl (from TanStack Query cache) with a
+ * graceful fallback to the default SYNT SHIPPING vector emblem.
  */
 export const SyntBrandLogo: React.FC<SyntBrandLogoProps> = ({
   className = '',
+  compact = false,
 }) => {
+  const { tenant } = useTenant();
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [tenant?.logoUrl]);
+
+  const brandName = tenant?.name ?? 'SYNT SHIPPING';
+  const showCustomLogo = Boolean(tenant?.logoUrl) && !imageError;
+
+  if (compact) {
+    return (
+      <div className={`flex items-center gap-2.5 select-none ${className}`}>
+        {showCustomLogo ? (
+          <img
+            src={tenant?.logoUrl ?? ''}
+            alt={brandName}
+            onError={() => setImageError(true)}
+            className="h-9 max-w-[140px] object-contain"
+          />
+        ) : (
+          <DefaultBrandIcon className="h-9 w-9 shrink-0" />
+        )}
+        <span className="truncate text-base font-extrabold tracking-tight text-gray-800">
+          {brandName}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`flex flex-col items-center justify-center select-none ${className}`}
@@ -20,105 +150,20 @@ export const SyntBrandLogo: React.FC<SyntBrandLogoProps> = ({
           className="absolute inset-2 rounded-3xl bg-synt-primary/20 blur-2xl"
           aria-hidden="true"
         />
-        <svg
-          className="relative h-28 w-28 sm:h-32 sm:w-32 drop-shadow-lg"
-          viewBox="0 0 160 160"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          role="img"
-          aria-label="SYNT SHIPPING logo"
-        >
-          <defs>
-            <linearGradient
-              id="syntBadgeGradient"
-              x1="16"
-              y1="12"
-              x2="144"
-              y2="148"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="#2D70B8" />
-              <stop offset="55%" stopColor="#304FA0" />
-              <stop offset="100%" stopColor="#20236B" />
-            </linearGradient>
-          </defs>
-
-          <rect
-            x="14"
-            y="14"
-            width="132"
-            height="132"
-            rx="34"
-            fill="url(#syntBadgeGradient)"
+        {showCustomLogo ? (
+          <img
+            src={tenant?.logoUrl ?? ''}
+            alt={brandName}
+            onError={() => setImageError(true)}
+            className="relative max-h-28 max-w-[240px] object-contain drop-shadow-md"
           />
-          <rect
-            x="20"
-            y="20"
-            width="120"
-            height="120"
-            rx="28"
-            stroke="#FFFFFF"
-            strokeOpacity="0.18"
-            strokeWidth="1.5"
-          />
-
-          {/* Transit speed lines */}
-          <path
-            d="M32 68H50"
-            stroke="#FFFFFF"
-            strokeWidth="4"
-            strokeLinecap="round"
-            opacity="0.9"
-          />
-          <path
-            d="M26 82H46"
-            stroke="#FFFFFF"
-            strokeWidth="4"
-            strokeLinecap="round"
-            opacity="0.65"
-          />
-          <path
-            d="M34 96H48"
-            stroke="#FFFFFF"
-            strokeWidth="4"
-            strokeLinecap="round"
-            opacity="0.4"
-          />
-
-          {/* Isometric 3D shipping parcel */}
-          <path
-            d="M88 42L122 60V98L88 116L54 98V60L88 42Z"
-            fill="rgba(255, 255, 255, 0.12)"
-            stroke="#FFFFFF"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M54 60L88 78L122 60L88 42L54 60Z"
-            fill="rgba(255, 255, 255, 0.2)"
-            stroke="#FFFFFF"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M88 78V116"
-            stroke="#FFFFFF"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M71 51L105 69"
-            stroke="#FFFFFF"
-            strokeWidth="3"
-            strokeLinecap="round"
-            opacity="0.95"
-          />
-        </svg>
+        ) : (
+          <DefaultBrandIcon />
+        )}
       </div>
 
-      <h1 className="mt-4 text-center text-2xl sm:text-[32px] font-extrabold tracking-tight leading-none">
-        <span className="text-synt-primary">SYNT</span>{' '}
-        <span className="text-synt-grey">SHIPPING</span>
+      <h1 className="mt-4 text-center text-2xl sm:text-[32px] font-extrabold tracking-tight leading-none text-synt-primary">
+        {brandName}
       </h1>
       <p className="mt-2 text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-400">
         Logistics &amp; Freight Portal

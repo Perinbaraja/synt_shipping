@@ -16,6 +16,7 @@ export const swaggerSpec = {
   ],
   tags: [
     { name: 'System', description: 'Health and service status' },
+    { name: 'Public', description: 'Public white-label tenant configuration' },
     {
       name: 'Authentication',
       description: 'Login, JWT refresh rotation, session profile, and password reset',
@@ -78,6 +79,29 @@ export const swaggerSpec = {
         responses: {
           '200': {
             description: 'Service is healthy',
+          },
+        },
+      },
+    },
+    '/public/tenant-config': {
+      get: {
+        tags: ['Public'],
+        summary: 'Get white-label tenant branding config by domain',
+        parameters: [
+          {
+            name: 'domain',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', example: 'acme.localhost' },
+            description: 'Tenant domain/hostname (falls back to req.hostname)',
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Tenant branding config',
+          },
+          '404': {
+            description: 'Tenant not found for domain',
           },
         },
       },

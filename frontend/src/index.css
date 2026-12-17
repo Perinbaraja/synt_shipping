@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --primary-color: #2d70b8;
+  --primary-color-rgb: 45 112 184;
+}
+
 @layer base {
   html,
   body,
