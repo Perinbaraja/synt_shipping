@@ -69,18 +69,18 @@ export const ResetPassword: React.FC = () => {
 
   return (
     <AuthLayout>
-      <div className="mb-5 text-center">
+      <div className="mb-6 text-center">
         <SecurityIllustration />
-        <h2 className="mt-4 text-lg font-bold text-synt-grey">
-          Reset Password
+        <h2 className="mt-4 text-xl font-bold tracking-tight text-gray-900">
+          Set a new password
         </h2>
         <p className="mt-1 text-xs text-gray-500">
-          Enter a new password for your SYNT SHIPPING account.
+          Choose a strong password for your SYNT SHIPPING account.
         </p>
       </div>
 
       {!token ? (
-        <div className="mb-4">
+        <div className="mb-5">
           <Alert
             variant="error"
             message="Reset token is missing or invalid. Please request a new password reset link."
@@ -89,13 +89,13 @@ export const ResetPassword: React.FC = () => {
       ) : null}
 
       {serverError ? (
-        <div className="mb-4">
+        <div className="mb-5">
           <Alert variant="error" message={serverError} />
         </div>
       ) : null}
 
       {successMessage ? (
-        <div className="mb-4">
+        <div className="mb-5">
           <Alert variant="success" message={successMessage} />
         </div>
       ) : null}
@@ -109,17 +109,17 @@ export const ResetPassword: React.FC = () => {
         >
           <FormInput
             icon={Lock}
+            label="New Password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
-            placeholder="New Password"
-            aria-label="New Password"
+            placeholder="Minimum 8 characters"
             error={errors.password?.message}
             rightElement={
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="rounded p-1 text-gray-400 transition-colors hover:text-synt-grey"
+                className="rounded p-1 text-gray-400 transition-colors hover:text-gray-700"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -133,31 +133,33 @@ export const ResetPassword: React.FC = () => {
 
           <FormInput
             icon={Lock}
+            label="Confirm New Password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
-            placeholder="Confirm New Password"
-            aria-label="Confirm New Password"
+            placeholder="Re-enter your password"
             error={errors.confirmPassword?.message}
             {...register('confirmPassword')}
           />
 
-          <Button
-            type="submit"
-            isLoading={isSubmitting}
-            loadingText="Updating..."
-          >
-            Update Password
-          </Button>
+          <div className="pt-1">
+            <Button
+              type="submit"
+              isLoading={isSubmitting}
+              loadingText="Updating password..."
+            >
+              Update Password
+            </Button>
+          </div>
         </form>
       ) : null}
 
-      <div className="mt-5 text-center">
+      <div className="mt-6 border-t border-gray-100 pt-5 text-center">
         <Link
           to="/login"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-synt-primary transition-colors hover:text-synt-secondary hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-synt-primary transition-colors hover:text-synt-secondary hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Signin
+          Back to Sign in
         </Link>
       </div>
     </AuthLayout>
