@@ -17,9 +17,13 @@ export function createApp(): Express {
   app.set('trust proxy', 1);
 
   app.use(helmet());
+  const allowedOrigins = env.CORS_ORIGIN.split(',').map((origin) =>
+    origin.trim().replace(/\/$/, '')
+  );
+
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
+      origin: allowedOrigins,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
