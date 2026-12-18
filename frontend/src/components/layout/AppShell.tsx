@@ -21,11 +21,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     root.setProperty('--skin-accent', skin.accentBg);
   }, [skin]);
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50/80 text-slate-800">
+    <div className="flex min-h-screen w-full flex-col overflow-x-hidden bg-slate-50/80 text-slate-800">
       <TopHeader />
       <MainNavbar />
       <WorkspaceTabs />
-      <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6">
+      <main className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 p-3 sm:p-4 lg:p-6">
         {children}
       </main>
       <ThemeSwitcher />

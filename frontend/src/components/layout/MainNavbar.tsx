@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDot,
+  Menu,
   PlaneLanding,
   PlaneTakeoff,
   Settings2,
@@ -155,6 +156,7 @@ export const MainNavbar: React.FC = () => {
   const openTab = useTabStore((s) => s.openTab);
 
   const [activeRootId, setActiveRootId] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const closeTimeoutRef = useRef<number | null>(null);
 
   const activeCategory = useMemo(
@@ -193,6 +195,7 @@ export const MainNavbar: React.FC = () => {
     });
     setActiveRootId(null);
     setOverlayOpen(false);
+    setMobileMenuOpen(false);
   };
 
   if (navMode === 'overlay') {
@@ -235,11 +238,72 @@ export const MainNavbar: React.FC = () => {
   }
 
   return (
-    <nav
-      aria-label="Primary navigation"
-      onMouseLeave={handleScheduleClose}
-      className="relative z-30 border-b border-slate-200 bg-white px-4 sm:px-6"
-    >
+    <>
+      {/* Mobile Touch Navigation Bar (< 768px) */}
+      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2 md:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          style={{ backgroundColor: skin.bannerBg }}
+          className="inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-xs"
+        >
+          <Menu className="h-4 w-4" />
+          <span>Modules Menu</span>
+        </button>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pl-2">
+          {MAIN_MENU_CONFIG.slice(0, 3).map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700"
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {mobileMenuOpen ? (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside
+            style={{ backgroundColor: skin.bannerBg }}
+            className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col text-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
+              <span className="text-xs font-bold tracking-wider text-white/90">
+                NAVIGATION
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close mobile menu"
+                className="rounded-lg p-1 hover:bg-white/15"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2.5">
+              <OverlayTreeList
+                items={MAIN_MENU_CONFIG}
+                onSelectLeaf={handleSelectLeaf}
+              />
+            </div>
+          </aside>
+        </div>
+      ) : null}
+
+      {/* Tablet & Desktop Horizontal Mega Menu (>= 768px) */}
+      <nav
+        aria-label="Primary navigation"
+        onMouseLeave={handleScheduleClose}
+        className="relative z-30 hidden border-b border-slate-200 bg-white px-4 sm:px-6 md:block"
+      >
       <div className="flex flex-wrap items-center gap-1 py-1.5">
         {MAIN_MENU_CONFIG.map((category) => {
           const isOpen = activeRootId === category.id;
@@ -377,6 +441,7 @@ export const MainNavbar: React.FC = () => {
           </div>
         </div>
       ) : null}
-    </nav>
+      </nav>
+    </>
   );
 };

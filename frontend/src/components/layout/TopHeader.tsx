@@ -110,8 +110,8 @@ export const TopHeader: React.FC = () => {
           }}
         />
 
-        <div className="flex h-14 items-center justify-between border-b border-slate-200/80 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-200/80 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {navMode === 'overlay' ? (
               <button
                 type="button"
@@ -122,17 +122,27 @@ export const TopHeader: React.FC = () => {
                 <Menu className="h-5 w-5" />
               </button>
             ) : null}
-            <SyntBrandLogo compact />
+            <SyntBrandLogo compact className="min-w-0 max-w-[180px] sm:max-w-none" />
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {refreshToast ? (
               <span className="hidden rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:inline">
                 Master caches refreshed
               </span>
             ) : null}
 
-            {/* Modern Quick Search Pill */}
+            {/* Mobile/Tablet Quick Search Icon */}
+            <button
+              type="button"
+              onClick={() => setQuickSearchOpen(true)}
+              aria-label="Open Quick Search"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:bg-white lg:hidden"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            {/* Desktop Quick Search Pill */}
             <button
               type="button"
               onClick={() => setQuickSearchOpen(true)}
@@ -204,6 +214,28 @@ export const TopHeader: React.FC = () => {
                     <div className="truncate text-[11px] text-slate-500">
                       {displayEmail}
                     </div>
+                  </div>
+
+                  {/* Mobile Language Selector */}
+                  <div className="mb-1.5 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 sm:hidden">
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                      <Globe className="h-3.5 w-3.5" />
+                      Language
+                    </span>
+                    <select
+                      aria-label="Mobile Language Selector"
+                      value={language}
+                      onChange={(e) =>
+                        setLanguage(e.target.value as SupportedLanguage)
+                      }
+                      className="bg-transparent text-[11px] font-bold text-slate-800 focus:outline-none"
+                    >
+                      {SUPPORTED_LANGUAGES.map((lang) => (
+                        <option key={lang} value={lang}>
+                          {lang}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <button

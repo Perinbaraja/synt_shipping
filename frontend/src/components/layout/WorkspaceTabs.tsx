@@ -63,7 +63,9 @@ export const WorkspaceTabs: React.FC = () => {
                       <span>Dashboard</span>
                     </>
                   ) : (
-                    <span>{tab.title}</span>
+                    <span className="max-w-[140px] truncate sm:max-w-none">
+                      {tab.title}
+                    </span>
                   )}
                   {tab.isDirty ? (
                     <span
