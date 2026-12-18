@@ -15,6 +15,13 @@ async function seedTenants(): Promise<Map<string, string>> {
       primaryColor: '#2D70B8',
     },
     {
+      name: 'SYNT SHIPPING',
+      domain: 'synt-shipping-frontend.vercel.app',
+      logoUrl: '/assets/synt-cloud-logo.svg',
+      faviconUrl: '/assets/synt-cloud-logo.svg',
+      primaryColor: '#2D70B8',
+    },
+    {
       name: 'Acme Logistics',
       domain: 'acme.localhost',
       logoUrl: 'https://placehold.co/180x56/0f766e/ffffff?text=ACME+FREIGHT',
@@ -22,8 +29,22 @@ async function seedTenants(): Promise<Map<string, string>> {
       primaryColor: '#0f766e',
     },
     {
+      name: 'Acme Logistics',
+      domain: 'synt-acme.vercel.app',
+      logoUrl: 'https://placehold.co/180x56/0f766e/ffffff?text=ACME+FREIGHT',
+      faviconUrl: 'https://placehold.co/32x32/0f766e/ffffff?text=A',
+      primaryColor: '#0f766e',
+    },
+    {
       name: 'Globex Cargo',
       domain: 'globex.localhost',
+      logoUrl: 'https://placehold.co/180x56/7c3aed/ffffff?text=GLOBEX+CARGO',
+      faviconUrl: 'https://placehold.co/32x32/7c3aed/ffffff?text=G',
+      primaryColor: '#7c3aed',
+    },
+    {
+      name: 'Globex Cargo',
+      domain: 'synt-globex.vercel.app',
       logoUrl: 'https://placehold.co/180x56/7c3aed/ffffff?text=GLOBEX+CARGO',
       faviconUrl: 'https://placehold.co/32x32/7c3aed/ffffff?text=G',
       primaryColor: '#7c3aed',
@@ -110,37 +131,58 @@ async function seedUsers(tenantIdsByDomain: Map<string, string>): Promise<void> 
     throw new Error('SEED_ADMIN_PASSWORD must be at least 8 characters long.');
   }
 
-  const defaultTenantId = tenantIdsByDomain.get('localhost');
-  const acmeTenantId = tenantIdsByDomain.get('acme.localhost');
-  const globexTenantId = tenantIdsByDomain.get('globex.localhost');
+  const userTargets = [
+    {
+      domain: 'localhost',
+      name: adminName,
+      email: adminEmail,
+      role: UserRole.ADMIN,
+    },
+    {
+      domain: 'synt-shipping-frontend.vercel.app',
+      name: adminName,
+      email: adminEmail,
+      role: UserRole.ADMIN,
+    },
+    {
+      domain: 'acme.localhost',
+      name: 'Acme Admin',
+      email: 'acme.admin@syntshipping.com',
+      role: UserRole.ADMIN,
+    },
+    {
+      domain: 'synt-acme.vercel.app',
+      name: 'Acme Admin',
+      email: 'acme.admin@syntshipping.com',
+      role: UserRole.ADMIN,
+    },
+    {
+      domain: 'globex.localhost',
+      name: 'Globex Operator',
+      email: 'globex.user@syntshipping.com',
+      role: UserRole.OPERATOR,
+    },
+    {
+      domain: 'synt-globex.vercel.app',
+      name: 'Globex Operator',
+      email: 'globex.user@syntshipping.com',
+      role: UserRole.OPERATOR,
+    },
+  ];
 
-  if (!defaultTenantId || !acmeTenantId || !globexTenantId) {
-    throw new Error('Expected sample tenants were not created.');
+  for (const target of userTargets) {
+    const tenantId = tenantIdsByDomain.get(target.domain);
+    if (!tenantId) {
+      throw new Error(`Expected tenant ${target.domain} was not created.`);
+    }
+    await upsertTenantUser({
+      tenantId,
+      name: target.name,
+      email: target.email,
+      password: adminPassword,
+      role: target.role,
+    });
   }
-
-  await upsertTenantUser({
-    tenantId: defaultTenantId,
-    name: adminName,
-    email: adminEmail,
-    password: adminPassword,
-    role: UserRole.ADMIN,
-  });
-
-  await upsertTenantUser({
-    tenantId: acmeTenantId,
-    name: 'Acme Admin',
-    email: 'acme.admin@syntshipping.com',
-    password: adminPassword,
-    role: UserRole.ADMIN,
-  });
-
-  await upsertTenantUser({
-    tenantId: globexTenantId,
-    name: 'Globex Operator',
-    email: 'globex.user@syntshipping.com',
-    password: adminPassword,
-    role: UserRole.OPERATOR,
-  });
 }
 
 async function seedSalesData(tenantId: string): Promise<void> {
@@ -430,9 +472,18 @@ async function main(): Promise<void> {
   const tenantIdsByDomain = await seedTenants();
   await seedUsers(tenantIdsByDomain);
 
-  const defaultTenantId = tenantIdsByDomain.get('localhost');
-  if (defaultTenantId) {
-    await seedSalesData(defaultTenantId);
+  const domainsToSeedSales = [
+    'localhost',
+    'synt-shipping-frontend.vercel.app',
+    'synt-acme.vercel.app',
+    'synt-globex.vercel.app',
+  ];
+
+  for (const domain of domainsToSeedSales) {
+    const tenantId = tenantIdsByDomain.get(domain);
+    if (tenantId) {
+      await seedSalesData(tenantId);
+    }
   }
 }
 
