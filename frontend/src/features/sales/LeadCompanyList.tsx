@@ -542,21 +542,21 @@ export const LeadCompanyList: React.FC = () => {
         </div>
 
         {/* Bottom Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
+        <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <button
             type="button"
             onClick={() => setBulkUploadOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 sm:w-auto sm:py-1.5"
           >
             <FileUp className="h-3.5 w-3.5" />
             EXCEL BULK UPLOAD
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={handleExportLeadContacts}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:py-1.5"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
               LEADCONTACT EXCEL
@@ -564,7 +564,7 @@ export const LeadCompanyList: React.FC = () => {
             <button
               type="button"
               onClick={() => handleExportLeadsExcel('leadcompany_report')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:py-1.5"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
               GENERATE EXCEL
@@ -574,7 +574,7 @@ export const LeadCompanyList: React.FC = () => {
               onClick={() =>
                 showToast(`Generated ${reportTemplate} report preview.`, 'info')
               }
-              className="rounded-lg bg-[var(--skin-banner)] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
+              className="rounded-lg bg-[var(--skin-banner)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 sm:py-1.5"
             >
               CUSTOMIZED REPORT
             </button>

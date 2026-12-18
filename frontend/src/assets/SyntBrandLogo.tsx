@@ -129,12 +129,16 @@ export const SyntBrandLogo: React.FC<SyntBrandLogoProps> = ({
             src={tenant?.logoUrl ?? ''}
             alt={brandName}
             onError={() => setImageError(true)}
-            className="h-9 max-w-[140px] object-contain"
+            className="h-8 w-auto max-w-[130px] object-contain sm:h-9 sm:max-w-[140px]"
           />
         ) : (
-          <DefaultBrandIcon className="h-9 w-9 shrink-0" />
+          <DefaultBrandIcon className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
         )}
-        <span className="truncate text-base font-extrabold tracking-tight text-gray-800">
+        <span
+          className={`truncate text-sm font-extrabold tracking-tight text-gray-800 sm:text-base ${
+            showCustomLogo ? 'hidden sm:inline' : ''
+          }`}
+        >
           {brandName}
         </span>
       </div>

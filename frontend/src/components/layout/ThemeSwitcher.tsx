@@ -24,7 +24,7 @@ export const ThemeSwitcher: React.FC = () => {
         type="button"
         onClick={() => setOpen(!isOpen)}
         aria-label="Open theme and navigation settings"
-        className="fixed right-0 top-[36%] z-40 flex h-9 w-9 items-center justify-center rounded-l-md bg-[#e91e63] text-white shadow-lg transition-transform hover:scale-105"
+        className="fixed bottom-5 right-3 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-[#e91e63] text-white shadow-lg transition-transform hover:scale-105 md:bottom-auto md:right-0 md:top-[36%] md:h-9 md:w-9 md:rounded-l-md md:rounded-r-none"
       >
         <Settings className="h-4 w-4 animate-[spin_8s_linear_infinite]" />
       </button>

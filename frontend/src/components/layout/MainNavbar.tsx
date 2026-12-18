@@ -101,8 +101,11 @@ const OverlayTreeList: React.FC<{
   items: MenuItemNode[];
   onSelectLeaf: (item: MenuItemNode) => void;
   depth?: number;
-}> = ({ items, onSelectLeaf, depth = 0 }) => {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  initialExpandedId?: string | null;
+}> = ({ items, onSelectLeaf, depth = 0, initialExpandedId = null }) => {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
+    initialExpandedId ? { [initialExpandedId]: true } : {}
+  );
 
   return (
     <ul className="space-y-0.5">
@@ -157,6 +160,7 @@ export const MainNavbar: React.FC = () => {
 
   const [activeRootId, setActiveRootId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileInitialCategory, setMobileInitialCategory] = useState<string | null>(null);
   const closeTimeoutRef = useRef<number | null>(null);
 
   const activeCategory = useMemo(
@@ -243,20 +247,26 @@ export const MainNavbar: React.FC = () => {
       <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2 md:hidden">
         <button
           type="button"
-          onClick={() => setMobileMenuOpen(true)}
+          onClick={() => {
+            setMobileInitialCategory(null);
+            setMobileMenuOpen(true);
+          }}
           style={{ backgroundColor: skin.bannerBg }}
-          className="inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-xs"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-white shadow-xs"
         >
           <Menu className="h-4 w-4" />
-          <span>Modules Menu</span>
+          <span>Menu</span>
         </button>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pl-2">
-          {MAIN_MENU_CONFIG.slice(0, 3).map((cat) => (
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pl-2">
+          {MAIN_MENU_CONFIG.slice(0, 4).map((cat) => (
             <button
               key={cat.id}
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
+              onClick={() => {
+                setMobileInitialCategory(cat.id);
+                setMobileMenuOpen(true);
+              }}
               className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700"
             >
               {cat.label}
@@ -290,8 +300,10 @@ export const MainNavbar: React.FC = () => {
             </div>
             <div className="flex-1 overflow-y-auto p-2.5">
               <OverlayTreeList
+                key={mobileInitialCategory ?? 'all'}
                 items={MAIN_MENU_CONFIG}
                 onSelectLeaf={handleSelectLeaf}
+                initialExpandedId={mobileInitialCategory}
               />
             </div>
           </aside>

@@ -161,8 +161,8 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
   return (
     <div className="space-y-3">
       {/* Modern Top Toolbar */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={handleExportExcel}
@@ -173,13 +173,13 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
           </button>
 
           {actionMessage ? (
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+            <span className="hidden rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:inline">
               {actionMessage}
             </span>
           ) : null}
         </div>
 
-        <div className="relative w-full sm:w-64">
+        <div className="relative min-w-0 flex-1 sm:max-w-xs">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
@@ -195,8 +195,91 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
         </div>
       </div>
 
-      {/* Modern Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      {/* Mobile Card List (< 640px) */}
+      <div className="space-y-2.5 sm:hidden">
+        {isLoading ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
+            Loading records...
+          </div>
+        ) : isError ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-center text-xs text-red-600">
+            Unable to load queue data.
+          </div>
+        ) : table.getRowModel().rows.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-400">
+            No records found
+          </div>
+        ) : (
+          table.getRowModel().rows.map((row) => {
+            const primaryCol = queue.columns[0];
+            const restCols = queue.columns.slice(1, 5);
+            const primaryVal = primaryCol ? row.original[primaryCol.key] : '';
+
+            return (
+              <div
+                key={row.id}
+                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    {primaryCol ? (
+                      <>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {primaryCol.label}
+                        </div>
+                        <div className="mt-0.5 text-xs font-bold text-slate-900">
+                          {primaryVal !== null &&
+                          primaryVal !== undefined &&
+                          String(primaryVal) !== ''
+                            ? String(primaryVal)
+                            : '—'}
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+
+                  {queue.actions?.length ? (
+                    <div className="flex shrink-0 flex-wrap gap-1 pt-0.5">
+                      {queue.actions.map((action) => (
+                        <button
+                          key={action}
+                          type="button"
+                          onClick={() => handleRowAction(action, row.original)}
+                          style={{ backgroundColor: skin.accentBg }}
+                          className="rounded-md px-2.5 py-1 text-[10px] font-bold text-white"
+                        >
+                          {action}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2 bg-slate-50/60 px-3.5 py-2.5 text-[11px]">
+                  {restCols.map((col) => {
+                    const val = row.original[col.key];
+                    return (
+                      <div key={col.key} className="min-w-0">
+                        <div className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                          {col.label}
+                        </div>
+                        <div className="truncate font-medium text-slate-700">
+                          {val !== null && val !== undefined && String(val) !== ''
+                            ? String(val)
+                            : '—'}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Tablet & Desktop Table (>= 640px) */}
+      <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white sm:block">
         <table
           className="w-full border-collapse text-left text-xs"
           style={{ minWidth: '100%' }}
