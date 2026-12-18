@@ -9,6 +9,7 @@ import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { FormInput } from '../../components/ui/FormInput';
 import { useAuth } from '../../hooks/useAuth';
+import { useTenant } from '../../hooks/useTenant';
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { getApiErrorMessage } from '../../utils/apiError';
 
@@ -31,6 +32,7 @@ interface LocationState {
 
 export const Login: React.FC = () => {
   const { login } = useAuth();
+  const { tenant } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
@@ -78,7 +80,7 @@ export const Login: React.FC = () => {
           Welcome back
         </h2>
         <p className="mt-1 text-xs text-gray-500">
-          Sign in to access your SYNT SHIPPING workspace
+          Sign in to access your {tenant?.name ?? 'SYNT SHIPPING'} workspace
         </p>
       </div>
 

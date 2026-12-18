@@ -5,6 +5,7 @@ import axios, {
 } from 'axios';
 import { ApiSuccessResponse, AuthSessionData } from '../types/auth.types';
 import { appEnv } from '../utils/env';
+import { resolveTenantDomain } from '../utils/tenantDomain';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -57,6 +58,7 @@ async function refreshAccessToken(): Promise<string | null> {
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    config.headers['X-Tenant-Domain'] = resolveTenantDomain();
     if (inMemoryAccessToken && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }

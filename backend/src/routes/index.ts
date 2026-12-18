@@ -2,6 +2,7 @@ import { Router } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from '../config/swagger';
 import { authRouter } from './auth.routes';
+import { publicRouter } from './public.routes';
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.use(
   })
 );
 
+router.use('/public', publicRouter);
 router.use('/auth', authRouter);
 
 export { router as apiRouter };

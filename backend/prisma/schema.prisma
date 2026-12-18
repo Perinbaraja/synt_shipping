@@ -17,8 +17,10 @@ enum UserRole {
 
 model User {
   id                  String               @id @default(uuid())
+  tenantId            String               @map("tenant_id")
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   name                String
-  email               String               @unique
+  email               String
   passwordHash        String               @map("password_hash")
   role                UserRole             @default(OPERATOR)
   isActive            Boolean              @default(true) @map("is_active")
@@ -27,6 +29,8 @@ model User {
   refreshTokens       RefreshToken[]
   passwordResetTokens PasswordResetToken[]
 
+  @@unique([tenantId, email])
+  @@index([tenantId])
   @@map("users")
 }
 
@@ -54,4 +58,17 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model Tenant {
+  id           String   @id @default(uuid())
+  name         String
+  domain       String   @unique
+  logoUrl      String?  @map("logo_url")
+  faviconUrl   String?  @map("favicon_url")
+  primaryColor String   @default("#2563eb") @map("primary_color")
+  createdAt    DateTime @default(now()) @map("created_at")
+  users        User[]
+
+  @@map("tenants")
 }

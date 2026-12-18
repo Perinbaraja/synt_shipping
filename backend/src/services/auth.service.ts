@@ -22,6 +22,7 @@ import {
   ResetPasswordInput,
 } from '../validators/auth.validator';
 import { mailService } from './mail.service';
+import { tenantService } from './tenant.service';
 
 const BCRYPT_SALT_ROUNDS = 12;
 const PASSWORD_RESET_TTL_MINUTES = 15;
@@ -35,9 +36,19 @@ interface SessionWithRefreshCookie {
 }
 
 class AuthService {
-  async login(input: LoginInput): Promise<SessionWithRefreshCookie> {
+  async login(
+    input: LoginInput,
+    rawDomain: string
+  ): Promise<SessionWithRefreshCookie> {
+    const tenant = await tenantService.getTenantConfigByDomain(rawDomain);
+
     const user = await prisma.user.findUnique({
-      where: { email: input.email },
+      where: {
+        tenantId_email: {
+          tenantId: tenant.id,
+          email: input.email,
+        },
+      },
     });
 
     if (!user) {
@@ -155,9 +166,16 @@ class AuthService {
     return toPublicUser(user);
   }
 
-  async requestPasswordReset(email: string): Promise<void> {
+  async requestPasswordReset(email: string, rawDomain: string): Promise<void> {
+    const tenant = await tenantService.getTenantConfigByDomain(rawDomain);
+
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: {
+        tenantId_email: {
+          tenantId: tenant.id,
+          email,
+        },
+      },
     });
 
     if (!user || !user.isActive) {
@@ -255,6 +273,7 @@ class AuthService {
     const tokenId = crypto.randomUUID();
     const accessToken = signAccessToken({
       sub: user.id,
+      tenantId: user.tenantId,
       email: user.email,
       role: user.role,
     });
