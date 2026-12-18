@@ -59,6 +59,25 @@ export class SalesController {
     }
   }
 
+  async bulkCreateLeads(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const tenantId = requireTenantId(req);
+      const { leads } = req.body as { leads: Record<string, unknown>[] };
+      const data = await salesService.bulkCreateLeads(tenantId, leads);
+      res.status(201).json({
+        success: true,
+        message: `${data.count} lead company record(s) imported`,
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async updateLead(
     req: Request,
     res: Response,

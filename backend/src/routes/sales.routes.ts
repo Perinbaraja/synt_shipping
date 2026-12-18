@@ -3,6 +3,7 @@ import { salesController } from '../controllers/sales.controller';
 import { authenticate } from '../middleware/auth.middleware';
 import { validateBody } from '../middleware/validate.middleware';
 import {
+  bulkLeadCompanyPayloadSchema,
   contractPayloadSchema,
   enquiryPayloadSchema,
   leadCompanyPayloadSchema,
@@ -18,6 +19,11 @@ router.get('/leads', (req, res, next) =>
 );
 router.post('/leads', validateBody(leadCompanyPayloadSchema), (req, res, next) =>
   salesController.createLead(req, res, next)
+);
+router.post(
+  '/leads/bulk',
+  validateBody(bulkLeadCompanyPayloadSchema),
+  (req, res, next) => salesController.bulkCreateLeads(req, res, next)
 );
 router.put('/leads/:id', validateBody(leadCompanyPayloadSchema), (req, res, next) =>
   salesController.updateLead(req, res, next)

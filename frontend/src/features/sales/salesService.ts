@@ -118,6 +118,15 @@ export const salesService = {
     return response.data.data;
   },
 
+  async bulkCreateLeads(
+    leads: Omit<LeadCompany, 'id'>[]
+  ): Promise<{ count: number }> {
+    const response = await apiClient.post<
+      ApiSuccessResponse<{ count: number }>
+    >('/sales/leads/bulk', { leads });
+    return response.data.data;
+  },
+
   async getEnquiries(
     filters: EnquiryFilterParams = {}
   ): Promise<EnquiryRecord[]> {

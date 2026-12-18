@@ -28,6 +28,13 @@ export const leadCompanyPayloadSchema = z.object({
   history: jsonArraySchema,
 });
 
+export const bulkLeadCompanyPayloadSchema = z.object({
+  leads: z
+    .array(leadCompanyPayloadSchema)
+    .min(1, 'At least one lead row is required')
+    .max(500, 'Maximum 500 rows allowed per bulk upload'),
+});
+
 export const enquiryPayloadSchema = z.object({
   id: z.string().optional(),
   enquiryNo: z.string().trim().min(1, 'Enquiry No is required'),

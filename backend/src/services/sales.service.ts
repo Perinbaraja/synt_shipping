@@ -159,6 +159,24 @@ class SalesService {
     });
   }
 
+  async bulkCreateLeads(
+    tenantId: string,
+    leads: Record<string, unknown>[]
+  ): Promise<{ count: number }> {
+    const rows = leads.map((item) => {
+      const { id: _ignored, tenantId: _t, ...rest } = item;
+      return {
+        ...(rest as Prisma.LeadCompanyCreateManyInput),
+        tenantId,
+      };
+    });
+
+    const result = await prisma.leadCompany.createMany({
+      data: rows,
+    });
+    return { count: result.count };
+  }
+
   async updateLead(
     tenantId: string,
     id: string,

@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import {
+  Download,
   FileSpreadsheet,
   FileUp,
+  Loader2,
   Plus,
   RotateCcw,
   Search,
@@ -13,10 +15,11 @@ import { DataGrid } from '../../components/ui/DataGrid';
 import { MultiSelectDropdown } from '../../components/ui/MultiSelectDropdown';
 import { useTabStore } from '../../stores/useTabStore';
 import { useToastStore } from '../../stores/useToastStore';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { MASTER_OPTIONS } from './salesMockData';
 import { LeadFilterParams } from './salesService';
 import { LeadCompany } from './salesTypes';
-import { useLeads } from './useSalesQueries';
+import { useBulkCreateLeads, useLeads } from './useSalesQueries';
 
 function thirtyDaysAgoIso(): string {
   const d = new Date();
@@ -54,6 +57,130 @@ export const LeadCompanyList: React.FC = () => {
     isLoading,
     isError,
   } = useLeads(appliedFilters);
+  const bulkCreateMutation = useBulkCreateLeads();
+
+  const handleDownloadBulkTemplate = (): void => {
+    const templateRows = [
+      {
+        'COMPANY NAME': 'SAMPLE LOGISTICS PVT LTD',
+        'DOMESTIC/OVERSEAS': 'DOMESTIC',
+        CITY: 'CHENNAI',
+        STATE: 'TAMIL NADU',
+        COUNTRY: 'INDIA',
+        'PIN CODE': '600001',
+        ADDRESS: '12 Harbour Road, Chennai',
+        WEBSITE: 'https://samplelogistics.com',
+        PROSPECT: 'HOT',
+        'SALES CONTACT': 'RAMSIVA',
+        'NEXT FOLLOWUP DATE': todayIso(),
+        'LEAD SOURCE': 'COLD CALL',
+        'CARGO TYPE': 'GENERAL CARGO',
+        'SERVICE TYPE': 'SEA FCL',
+        STATUS: 'OPEN',
+        'COMPANY PROFILE': 'Sample bulk import row',
+      },
+    ];
+    const ws = XLSX.utils.json_to_sheet(templateRows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'LeadTemplate');
+    XLSX.writeFile(wb, 'lead_company_bulk_template.xlsx');
+    showToast('Downloaded lead_company_bulk_template.xlsx');
+  };
+
+  const handleBulkFileUpload = async (file: File): Promise<void> => {
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const firstSheetName = workbook.SheetNames[0];
+      if (!firstSheetName) {
+        showToast('Uploaded file has no worksheet.', 'error');
+        return;
+      }
+
+      const sheet = workbook.Sheets[firstSheetName];
+      if (!sheet) {
+        showToast('Unable to read worksheet from file.', 'error');
+        return;
+      }
+
+      const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
+        defval: '',
+      });
+
+      const getField = (
+        row: Record<string, unknown>,
+        candidates: string[]
+      ): string => {
+        for (const [k, v] of Object.entries(row)) {
+          const normalizedKey = k.trim().toUpperCase();
+          if (candidates.includes(normalizedKey)) {
+            return String(v ?? '').trim();
+          }
+        }
+        return '';
+      };
+
+      const parsedLeads: Omit<LeadCompany, 'id'>[] = rawRows
+        .map((row): Omit<LeadCompany, 'id'> | null => {
+          const company = getField(row, ['COMPANY NAME', 'COMPANYNAME', 'COMPANY']);
+          if (!company) return null;
+
+          const domOv = getField(row, ['DOMESTIC/OVERSEAS', 'DOMESTICOVERSEAS'])
+            .toUpperCase();
+          const domesticOverseas =
+            domOv === 'OVERSEAS' ? 'OVERSEAS' : 'DOMESTIC';
+
+          return {
+            companyName: company,
+            domesticOverseas,
+            city: getField(row, ['CITY']),
+            state: getField(row, ['STATE']),
+            country: getField(row, ['COUNTRY']) || 'INDIA',
+            pinCode: getField(row, ['PIN CODE', 'PINCODE']),
+            address: getField(row, ['ADDRESS']),
+            website: getField(row, ['WEBSITE']),
+            prospect: getField(row, ['PROSPECT']) || 'HOT',
+            salesContact: getField(row, ['SALES CONTACT', 'SALESCONTACT']),
+            createdDate:
+              getField(row, ['CREATED DATE', 'CREATEDDATE']) || todayIso(),
+            nextFollowupDate: getField(row, [
+              'NEXT FOLLOWUP DATE',
+              'NEXTFOLLOWUPDATE',
+            ]),
+            leadSource: getField(row, ['LEAD SOURCE', 'LEADSOURCE']) || 'COLD CALL',
+            cargoType:
+              getField(row, ['CARGO TYPE', 'CARGOTYPE']) || 'GENERAL CARGO',
+            serviceType:
+              getField(row, ['SERVICE TYPE', 'SERVICETYPE']) || 'SEA FCL',
+            applicableTo: ['Shipper'],
+            status: getField(row, ['STATUS']) || 'OPEN',
+            companyProfile: getField(row, ['COMPANY PROFILE', 'COMPANYPROFILE']),
+            contacts: [],
+            progressUpdates: [],
+            attachments: [],
+            history: [],
+          };
+        })
+        .filter((item): item is Omit<LeadCompany, 'id'> => item !== null);
+
+      if (parsedLeads.length === 0) {
+        showToast(
+          'No valid rows found. Ensure a "COMPANY NAME" column is present.',
+          'error'
+        );
+        return;
+      }
+
+      const result = await bulkCreateMutation.mutateAsync(parsedLeads);
+      setBulkUploadOpen(false);
+      showToast(`Imported ${result.count} lead company record(s) into database.`);
+    } catch (error: unknown) {
+      showToast(
+        getApiErrorMessage(error, 'Failed to process bulk upload file.'),
+        'error'
+      );
+    }
+  };
 
   const handleSearch = (): void => {
     setAppliedFilters({
@@ -113,7 +240,7 @@ export const LeadCompanyList: React.FC = () => {
 
   const handleExportLeadContacts = (): void => {
     const rows = filteredData.flatMap((l) =>
-      l.contacts.map((c) => ({
+      (Array.isArray(l.contacts) ? l.contacts : []).map((c) => ({
         'COMPANY NAME': l.companyName,
         NAME: c.name,
         DESIGNATION: c.designation,
@@ -123,6 +250,15 @@ export const LeadCompanyList: React.FC = () => {
         'KEY PERSON': c.keyPerson ? 'YES' : 'NO',
       }))
     );
+
+    if (rows.length === 0) {
+      showToast(
+        'No contact persons found for these Lead Companies. Open a Lead Company and add contacts first.',
+        'info'
+      );
+      return;
+    }
+
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'LeadContacts');
@@ -461,21 +597,56 @@ export const LeadCompanyList: React.FC = () => {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="p-5">
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-[var(--skin-banner)]">
-                <FileUp className="h-8 w-8 text-[var(--skin-banner)]" />
-                <span className="mt-2 text-xs font-bold text-slate-700">
-                  Drag &amp; drop Excel (.xlsx / .csv) file here
+            <div className="space-y-4 p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-slate-600">
+                  Upload `.xlsx`, `.xls`, or `.csv` with a `COMPANY NAME` column.
                 </span>
+                <button
+                  type="button"
+                  onClick={handleDownloadBulkTemplate}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Template
+                </button>
+              </div>
+
+              <label
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const f = e.dataTransfer.files?.[0];
+                  if (f && !bulkCreateMutation.isPending) {
+                    void handleBulkFileUpload(f);
+                  }
+                }}
+                className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-[var(--skin-banner)]"
+              >
+                {bulkCreateMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-8 w-8 animate-spin text-[var(--skin-banner)]" />
+                    <span className="mt-2 text-xs font-bold text-slate-700">
+                      Importing rows into database...
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <FileUp className="h-8 w-8 text-[var(--skin-banner)]" />
+                    <span className="mt-2 text-xs font-bold text-slate-700">
+                      Drag &amp; drop Excel (.xlsx / .csv) file here
+                    </span>
+                  </>
+                )}
                 <input
                   type="file"
                   accept=".xlsx,.xls,.csv"
+                  disabled={bulkCreateMutation.isPending}
                   className="hidden"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) {
-                      setBulkUploadOpen(false);
-                      showToast(`Queued ${f.name} for bulk import.`);
+                      void handleBulkFileUpload(f);
                     }
                   }}
                 />

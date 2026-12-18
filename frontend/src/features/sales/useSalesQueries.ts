@@ -45,6 +45,17 @@ export function useSaveLead() {
   });
 }
 
+export function useBulkCreateLeads() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (leads: Omit<LeadCompany, 'id'>[]) =>
+      salesService.bulkCreateLeads(leads),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: salesKeys.all });
+    },
+  });
+}
+
 export function useEnquiries(filters: EnquiryFilterParams = {}) {
   return useQuery({
     queryKey: salesKeys.enquiries(filters),
