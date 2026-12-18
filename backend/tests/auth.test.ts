@@ -8,9 +8,11 @@ import { UserRole } from '@prisma/client';
 import { createApp } from '../src/app';
 import { prisma } from '../src/config/prisma';
 import { mailService } from '../src/services/mail.service';
+import { tenantService } from '../src/services/tenant.service';
 
 interface MockUser {
   id: string;
+  tenantId: string;
   name: string;
   email: string;
   passwordHash: string;
@@ -38,21 +40,36 @@ interface MockResetToken {
   createdAt: Date;
 }
 
+interface MockTenant {
+  id: string;
+  name: string;
+  domain: string;
+  logoUrl: string | null;
+  faviconUrl: string | null;
+  primaryColor: string;
+  createdAt: Date;
+}
+
 const usersStore = new Map<string, MockUser>();
 const refreshTokensStore = new Map<string, MockRefreshToken>();
 const resetTokensStore = new Map<string, MockResetToken>();
+const tenantsStore = new Map<string, MockTenant>();
 
 function setupPrismaMocks(): void {
   const userDelegate = prisma.user as unknown as Record<string, unknown>;
   userDelegate.findUnique = async (args: {
-    where: { id?: string; email?: string };
+    where: {
+      id?: string;
+      tenantId_email?: { tenantId: string; email: string };
+    };
   }) => {
     if (args.where.id) {
       return usersStore.get(args.where.id) ?? null;
     }
-    if (args.where.email) {
+    if (args.where.tenantId_email) {
+      const { tenantId, email } = args.where.tenantId_email;
       for (const u of usersStore.values()) {
-        if (u.email === args.where.email) return u;
+        if (u.tenantId === tenantId && u.email === email) return u;
       }
     }
     return null;
@@ -189,6 +206,19 @@ function setupPrismaMocks(): void {
   (prisma as unknown as Record<string, unknown>).$transaction = async (
     operations: Promise<unknown>[]
   ) => Promise.all(operations);
+
+  const tenantDelegate = prisma.tenant as unknown as Record<string, unknown>;
+  tenantDelegate.findUnique = async (args: {
+    where: { domain: string };
+    select?: Record<string, boolean>;
+  }) => {
+    for (const t of tenantsStore.values()) {
+      if (t.domain === args.where.domain) {
+        return t;
+      }
+    }
+    return null;
+  };
 }
 
 let server: Server;
@@ -213,10 +243,32 @@ beforeEach(async () => {
   usersStore.clear();
   refreshTokensStore.clear();
   resetTokensStore.clear();
+  tenantsStore.clear();
+  tenantService.clearCorsCache();
+
+  tenantsStore.set('tenant-acme', {
+    id: 'tenant-acme',
+    name: 'Acme Logistics',
+    domain: 'acme.localhost',
+    logoUrl: 'https://placehold.co/180x56',
+    faviconUrl: 'https://placehold.co/32x32',
+    primaryColor: '#0f766e',
+    createdAt: new Date(),
+  });
+  tenantsStore.set('tenant-globex', {
+    id: 'tenant-globex',
+    name: 'Globex Cargo',
+    domain: 'globex.localhost',
+    logoUrl: 'https://placehold.co/180x56',
+    faviconUrl: 'https://placehold.co/32x32',
+    primaryColor: '#7c3aed',
+    createdAt: new Date(),
+  });
 
   const passwordHash = await bcrypt.hash('SecretPass123!', 4);
   usersStore.set('user-active-1', {
     id: 'user-active-1',
+    tenantId: 'tenant-acme',
     name: 'SYNT Operator',
     email: 'operator@syntshipping.com',
     passwordHash,
@@ -227,6 +279,7 @@ beforeEach(async () => {
   });
   usersStore.set('user-inactive-1', {
     id: 'user-inactive-1',
+    tenantId: 'tenant-acme',
     name: 'Inactive User',
     email: 'inactive@syntshipping.com',
     passwordHash,
@@ -248,17 +301,36 @@ test('GET /health returns 200 OK', async () => {
   assert.equal(body.data.status, 'ok');
 });
 
-test('POST /auth/login validates input and rejects bad credentials', async () => {
+test('GET /docs.json returns OpenAPI 3.0 spec', async () => {
+  const res = await fetch(`${baseUrl}/docs.json`);
+  assert.equal(res.status, 200);
+  const spec = (await res.json()) as {
+    openapi: string;
+    info: { title: string };
+    paths: Record<string, unknown>;
+  };
+  assert.equal(spec.openapi, '3.0.3');
+  assert.equal(spec.info.title, 'SYNT SHIPPING API');
+  assert.ok('/auth/login' in spec.paths);
+});
+
+test('POST /auth/login validates input, rejects bad credentials, and isolates tenants', async () => {
   const badInputRes = await fetch(`${baseUrl}/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Tenant-Domain': 'acme.localhost',
+    },
     body: JSON.stringify({ email: 'not-an-email', password: '' }),
   });
   assert.equal(badInputRes.status, 400);
 
   const wrongPasswordRes = await fetch(`${baseUrl}/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Tenant-Domain': 'acme.localhost',
+    },
     body: JSON.stringify({
       email: 'operator@syntshipping.com',
       password: 'WrongPassword!',
@@ -266,9 +338,25 @@ test('POST /auth/login validates input and rejects bad credentials', async () =>
   });
   assert.equal(wrongPasswordRes.status, 401);
 
+  const wrongTenantRes = await fetch(`${baseUrl}/auth/login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Tenant-Domain': 'globex.localhost',
+    },
+    body: JSON.stringify({
+      email: 'operator@syntshipping.com',
+      password: 'SecretPass123!',
+    }),
+  });
+  assert.equal(wrongTenantRes.status, 401);
+
   const inactiveRes = await fetch(`${baseUrl}/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Tenant-Domain': 'acme.localhost',
+    },
     body: JSON.stringify({
       email: 'inactive@syntshipping.com',
       password: 'SecretPass123!',
@@ -280,7 +368,10 @@ test('POST /auth/login validates input and rejects bad credentials', async () =>
 test('Full auth lifecycle: login -> /me -> /refresh -> /logout', async () => {
   const loginRes = await fetch(`${baseUrl}/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Tenant-Domain': 'acme.localhost',
+    },
     body: JSON.stringify({
       email: 'operator@syntshipping.com',
       password: 'SecretPass123!',
@@ -316,10 +407,23 @@ test('Full auth lifecycle: login -> /me -> /refresh -> /logout', async () => {
   });
   assert.equal(meRes.status, 200);
 
+  // Cross-tenant refresh must fail with 401
+  const wrongTenantRefreshRes = await fetch(`${baseUrl}/auth/refresh`, {
+    method: 'POST',
+    headers: {
+      Cookie: cookiePair,
+      'X-Tenant-Domain': 'globex.localhost',
+    },
+  });
+  assert.equal(wrongTenantRefreshRes.status, 401);
+
   // Refresh session rotates token
   const refreshRes = await fetch(`${baseUrl}/auth/refresh`, {
     method: 'POST',
-    headers: { Cookie: cookiePair },
+    headers: {
+      Cookie: cookiePair,
+      'X-Tenant-Domain': 'acme.localhost',
+    },
   });
   assert.equal(refreshRes.status, 200);
   const rotatedCookieHeader = refreshRes.headers.get('set-cookie') ?? '';
@@ -330,7 +434,10 @@ test('Full auth lifecycle: login -> /me -> /refresh -> /logout', async () => {
   // Reusing old revoked refresh token must fail
   const reuseRes = await fetch(`${baseUrl}/auth/refresh`, {
     method: 'POST',
-    headers: { Cookie: cookiePair },
+    headers: {
+      Cookie: cookiePair,
+      'X-Tenant-Domain': 'acme.localhost',
+    },
   });
   assert.equal(reuseRes.status, 401);
 
@@ -343,7 +450,10 @@ test('Full auth lifecycle: login -> /me -> /refresh -> /logout', async () => {
 
   const afterLogoutRefresh = await fetch(`${baseUrl}/auth/refresh`, {
     method: 'POST',
-    headers: { Cookie: rotatedCookiePair },
+    headers: {
+      Cookie: rotatedCookiePair,
+      'X-Tenant-Domain': 'acme.localhost',
+    },
   });
   assert.equal(afterLogoutRefresh.status, 401);
 });
@@ -359,7 +469,10 @@ test('POST /auth/forgot-password and POST /auth/reset-password update password a
   try {
     const forgotRes = await fetch(`${baseUrl}/auth/forgot-password`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Tenant-Domain': 'acme.localhost',
+      },
       body: JSON.stringify({ email: 'operator@syntshipping.com' }),
     });
     assert.equal(forgotRes.status, 200);
@@ -378,7 +491,10 @@ test('POST /auth/forgot-password and POST /auth/reset-password update password a
     // Old password must now fail; new password must succeed.
     const oldLoginRes = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Tenant-Domain': 'acme.localhost',
+      },
       body: JSON.stringify({
         email: 'operator@syntshipping.com',
         password: 'SecretPass123!',
@@ -388,7 +504,10 @@ test('POST /auth/forgot-password and POST /auth/reset-password update password a
 
     const newLoginRes = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Tenant-Domain': 'acme.localhost',
+      },
       body: JSON.stringify({
         email: 'operator@syntshipping.com',
         password: 'NewSecurePassword!99',
@@ -398,4 +517,23 @@ test('POST /auth/forgot-password and POST /auth/reset-password update password a
   } finally {
     mailService.sendPasswordResetEmail = originalSend;
   }
+});
+
+test('GET /public/tenant-config normalizes domain and returns 404 when unknown', async () => {
+  const okRes = await fetch(
+    `${baseUrl}/public/tenant-config?domain=ACME.LOCALHOST:5173`
+  );
+  assert.equal(okRes.status, 200);
+  const okBody = (await okRes.json()) as {
+    success: boolean;
+    data: { id: string; name: string; primaryColor: string };
+  };
+  assert.equal(okBody.success, true);
+  assert.equal(okBody.data.name, 'Acme Logistics');
+  assert.equal(okBody.data.primaryColor, '#0f766e');
+
+  const notFoundRes = await fetch(
+    `${baseUrl}/public/tenant-config?domain=unknown.example.com`
+  );
+  assert.equal(notFoundRes.status, 404);
 });

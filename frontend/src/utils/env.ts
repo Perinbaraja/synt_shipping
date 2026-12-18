@@ -1,6 +1,6 @@
 export const appEnv = {
-  apiBaseUrl:
-    import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:5000/api/v1',
+  apiBaseUrl: import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1',
+  devDomain: import.meta.env.VITE_DEV_DOMAIN?.trim() || '',
   anydeskUrl:
     import.meta.env.VITE_ANYDESK_URL?.trim() || 'https://anydesk.com/en/downloads',
   googlePlayUrl:

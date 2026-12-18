@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Lock, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { SecurityIllustration } from '../../assets/SecurityIllustration';
-import { StoreBadges } from '../../assets/StoreBadges';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { FormInput } from '../../components/ui/FormInput';
 import { useAuth } from '../../hooks/useAuth';
+import { useTenant } from '../../hooks/useTenant';
 import { AuthLayout } from '../../layouts/AuthLayout';
 import { getApiErrorMessage } from '../../utils/apiError';
-import { appEnv } from '../../utils/env';
 
 const loginSchema = z.object({
   email: z
@@ -33,6 +32,7 @@ interface LocationState {
 
 export const Login: React.FC = () => {
   const { login } = useAuth();
+  const { tenant } = useTenant();
   const navigate = useNavigate();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
@@ -74,12 +74,18 @@ export const Login: React.FC = () => {
 
   return (
     <AuthLayout>
-      <div className="mb-6">
+      <div className="mb-6 text-center">
         <SecurityIllustration />
+        <h2 className="mt-4 text-xl font-bold tracking-tight text-gray-900">
+          Welcome back
+        </h2>
+        <p className="mt-1 text-xs text-gray-500">
+          Sign in to access your {tenant?.name ?? 'SYNT SHIPPING'} workspace
+        </p>
       </div>
 
       {serverError ? (
-        <div className="mb-4">
+        <div className="mb-5">
           <Alert variant="error" message={serverError} />
         </div>
       ) : null}
@@ -91,65 +97,56 @@ export const Login: React.FC = () => {
         aria-label="Sign in form"
       >
         <FormInput
-          icon={User}
+          icon={Mail}
+          label="Email Address"
           type="email"
           autoComplete="email"
-          placeholder="Email Address"
-          aria-label="Email Address"
+          placeholder="you@company.com"
           error={errors.email?.message}
           {...register('email')}
         />
 
-        <FormInput
-          icon={Lock}
-          type={showPassword ? 'text' : 'password'}
-          autoComplete="current-password"
-          placeholder="User Password"
-          aria-label="User Password"
-          error={errors.password?.message}
-          rightElement={
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="rounded p-1 text-gray-400 transition-colors hover:text-synt-grey focus:outline-none focus:ring-1 focus:ring-synt-primary"
+        <div>
+          <FormInput
+            icon={Lock}
+            label="Password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            error={errors.password?.message}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="rounded p-1 text-gray-400 transition-colors hover:text-gray-700 focus:outline-none focus:ring-1 focus:ring-synt-primary"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            }
+            {...register('password')}
+          />
+
+          <div className="mt-2 flex justify-end">
+            <Link
+              to="/forgot-password"
+              className="text-xs font-semibold text-synt-primary transition-colors hover:text-synt-secondary hover:underline"
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-          }
-          {...register('password')}
-        />
+              Forgot Password?
+            </Link>
+          </div>
+        </div>
 
         <div className="pt-1">
           <Button type="submit" isLoading={isSubmitting} loadingText="Signing in...">
-            Signin
+            Sign in
           </Button>
         </div>
       </form>
-
-      <div className="mt-4 flex items-center justify-between text-xs font-medium">
-        <Link
-          to="/forgot-password"
-          className="text-synt-primary transition-colors hover:text-synt-secondary hover:underline"
-        >
-          Forgot Password?
-        </Link>
-
-        <a
-          href={appEnv.anydeskUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-synt-primary transition-colors hover:text-synt-secondary hover:underline"
-        >
-          AnyDesk
-        </a>
-      </div>
-
-      <StoreBadges />
     </AuthLayout>
   );
 };

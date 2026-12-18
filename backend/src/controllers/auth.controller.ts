@@ -13,11 +13,26 @@ import {
   ResetPasswordInput,
 } from '../validators/auth.validator';
 
+function extractTenantDomain(req: Request): string {
+  const headerDomain = req.headers['x-tenant-domain'];
+  if (typeof headerDomain === 'string' && headerDomain.trim()) {
+    return headerDomain.trim();
+  }
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && origin.trim()) {
+    return origin.trim();
+  }
+  return req.hostname;
+}
+
 export class AuthController {
   async login(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const body = req.body as LoginInput;
-      const { session, refreshToken } = await authService.login(body);
+      const { session, refreshToken } = await authService.login(
+        body,
+        extractTenantDomain(req)
+      );
 
       setRefreshTokenCookie(res, refreshToken);
 
@@ -41,8 +56,10 @@ export class AuthController {
       const rawRefreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME] as
         | string
         | undefined;
-      const { session, refreshToken } =
-        await authService.refreshSession(rawRefreshToken);
+      const { session, refreshToken } = await authService.refreshSession(
+        rawRefreshToken,
+        extractTenantDomain(req)
+      );
 
       setRefreshTokenCookie(res, refreshToken);
 
@@ -106,7 +123,7 @@ export class AuthController {
   ): Promise<void> {
     try {
       const { email } = req.body as ForgotPasswordInput;
-      await authService.requestPasswordReset(email);
+      await authService.requestPasswordReset(email, extractTenantDomain(req));
 
       const response: ApiSuccessResponse<null> = {
         success: true,

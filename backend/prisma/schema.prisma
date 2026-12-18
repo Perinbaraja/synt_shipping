@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -16,8 +17,10 @@ enum UserRole {
 
 model User {
   id                  String               @id @default(uuid())
+  tenantId            String               @map("tenant_id")
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   name                String
-  email               String               @unique
+  email               String
   passwordHash        String               @map("password_hash")
   role                UserRole             @default(OPERATOR)
   isActive            Boolean              @default(true) @map("is_active")
@@ -26,6 +29,8 @@ model User {
   refreshTokens       RefreshToken[]
   passwordResetTokens PasswordResetToken[]
 
+  @@unique([tenantId, email])
+  @@index([tenantId])
   @@map("users")
 }
 
@@ -53,4 +58,208 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model LeadCompany {
+  id               String   @id @default(uuid())
+  tenantId         String   @map("tenant_id")
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  companyName      String   @map("company_name")
+  domesticOverseas String   @default("DOMESTIC") @map("domestic_overseas")
+  city             String   @default("")
+  state            String   @default("")
+  country          String   @default("INDIA")
+  pinCode          String   @default("") @map("pin_code")
+  address          String   @default("")
+  website          String   @default("")
+  prospect         String   @default("HOT")
+  salesContact     String   @default("") @map("sales_contact")
+  createdDate      String   @map("created_date")
+  nextFollowupDate String   @default("") @map("next_followup_date")
+  leadSource       String   @default("") @map("lead_source")
+  cargoType        String   @default("") @map("cargo_type")
+  serviceType      String   @default("") @map("service_type")
+  applicableTo     String[] @default([]) @map("applicable_to")
+  status           String   @default("OPEN")
+  companyProfile   String   @default("") @map("company_profile")
+  contacts         Json     @default("[]")
+  progressUpdates  Json     @default("[]") @map("progress_updates")
+  attachments      Json     @default("[]")
+  history          Json     @default("[]")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("lead_companies")
+}
+
+model Enquiry {
+  id                String   @id @default(uuid())
+  tenantId          String   @map("tenant_id")
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  enquiryNo         String   @map("enquiry_no")
+  enquiryDate       String   @map("enquiry_date")
+  cutoffDate        String   @default("") @map("cutoff_date")
+  customerType      String   @default("EXISTING COMPANY") @map("customer_type")
+  company           String
+  branch            String   @default("")
+  contactName       String   @default("") @map("contact_name")
+  designation       String   @default("")
+  mobileCountryCode String   @default("+91") @map("mobile_country_code")
+  mobile            String   @default("")
+  landline          String   @default("")
+  email             String   @default("")
+  address           String   @default("")
+  applicableTo      String[] @default([]) @map("applicable_to")
+  enquiryProspect   String   @default("HOT") @map("enquiry_prospect")
+  salesContact      String   @default("") @map("sales_contact")
+  status            String   @default("OPEN")
+  shipmentType      String   @map("shipment_type")
+  placeOfReceipt    String   @default("") @map("place_of_receipt")
+  originPort        String   @default("") @map("origin_port")
+  destinationPort   String   @default("") @map("destination_port")
+  placeOfDelivery   String   @default("") @map("place_of_delivery")
+  portOfDischarge   String   @default("") @map("port_of_discharge")
+  cargoType         String   @default("") @map("cargo_type")
+  dgCargo           Boolean  @default(false) @map("dg_cargo")
+  noOfPackages      Int      @default(0) @map("no_of_packages")
+  packageType       String   @default("") @map("package_type")
+  shipmentTerm      String   @default("") @map("shipment_term")
+  wtUnit            String   @default("KGS") @map("wt_unit")
+  netWt             Float    @default(0) @map("net_wt")
+  grossWt           Float    @default(0) @map("gross_wt")
+  chargeWt          Float    @default(0) @map("charge_wt")
+  invoiceValue      Float    @default(0) @map("invoice_value")
+  invoiceCurrency   String   @default("USD") @map("invoice_currency")
+  quotationSent     String   @default("NO") @map("quotation_sent")
+  financialYear     String   @default("2026-27") @map("financial_year")
+  progressUpdates   Json     @default("[]") @map("progress_updates")
+  attachments       Json     @default("[]")
+  history           Json     @default("[]")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("enquiries")
+}
+
+model Quotation {
+  id                String   @id @default(uuid())
+  tenantId          String   @map("tenant_id")
+  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quotationNo       String   @map("quotation_no")
+  quotationDate     String   @map("quotation_date")
+  quotationRef      String   @default("") @map("quotation_ref")
+  quotationType     String   @default("NORMAL") @map("quotation_type")
+  customerType      String   @default("EXISTING COMPANY") @map("customer_type")
+  company           String
+  branch            String   @default("")
+  contactName       String   @default("") @map("contact_name")
+  email             String   @default("")
+  designation       String   @default("")
+  mobileCountryCode String   @default("+91") @map("mobile_country_code")
+  mobile            String   @default("")
+  landline          String   @default("")
+  address           String   @default("")
+  applicableTo      String[] @default([]) @map("applicable_to")
+  salesContact      String   @default("") @map("sales_contact")
+  pricingExecutive  String   @default("") @map("pricing_executive")
+  status            String   @default("OPEN")
+  shipmentType      String   @map("shipment_type")
+  placeOfReceipt    String   @default("") @map("place_of_receipt")
+  originPort        String   @default("") @map("origin_port")
+  destinationPort   String   @default("") @map("destination_port")
+  placeOfDelivery   String   @default("") @map("place_of_delivery")
+  noOfPackages      Int      @default(0) @map("no_of_packages")
+  packageType       String   @default("") @map("package_type")
+  shipmentTerm      String   @default("") @map("shipment_term")
+  cargoType         String   @default("") @map("cargo_type")
+  dgCargo           Boolean  @default(false) @map("dg_cargo")
+  wtUnit            String   @default("KGS") @map("wt_unit")
+  netWeight         Float    @default(0) @map("net_weight")
+  grossWt           Float    @default(0) @map("gross_wt")
+  chargeWt          Float    @default(0) @map("charge_wt")
+  overseasAgent     String   @default("") @map("overseas_agent")
+  partyRef          String   @default("") @map("party_ref")
+  financialYear     String   @default("2026-27") @map("financial_year")
+  chargeLines       Json     @default("[]") @map("charge_lines")
+  progressUpdates   Json     @default("[]") @map("progress_updates")
+  attachments       Json     @default("[]")
+  history           Json     @default("[]")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("quotations")
+}
+
+model CallActivity {
+  id                  String   @id @default(uuid())
+  tenantId            String   @map("tenant_id")
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  module              String
+  name                String
+  contactPerson       String   @default("") @map("contact_person")
+  mobile              String   @default("")
+  designation         String   @default("")
+  prospect            String   @default("")
+  city                String   @default("")
+  country             String   @default("")
+  salesContact        String   @default("") @map("sales_contact")
+  callDate            String   @map("call_date")
+  createdBy           String   @default("") @map("created_by")
+  remarks             String   @default("")
+  followType          String   @default("") @map("follow_type")
+  followupDate        String   @default("") @map("followup_date")
+  nextAction          String   @default("") @map("next_action")
+  authorizationPerson String   @default("") @map("authorization_person")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  @@index([tenantId])
+  @@map("call_activities")
+}
+
+model Contract {
+  id              String   @id @default(uuid())
+  tenantId        String   @map("tenant_id")
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  transactionType String   @default("SELLING") @map("transaction_type")
+  contractRef     String   @map("contract_ref")
+  applicableTo    String   @default("") @map("applicable_to")
+  internalCompany String   @default("") @map("internal_company")
+  extCompany      String   @default("") @map("ext_company")
+  shipmentType    String   @default("") @map("shipment_type")
+  fromDate        String   @map("from_date")
+  toDate          String   @map("to_date")
+  origin          String   @default("")
+  destination     String   @default("")
+  status          String   @default("DRAFT")
+  remarks         String   @default("")
+  notes           String   @default("")
+  rates           Json     @default("[]")
+  attachments     Json     @default("[]")
+  history         Json     @default("[]")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("contracts")
+}
+
+model Tenant {
+  id           String   @id @default(uuid())
+  name         String
+  domain       String   @unique
+  logoUrl      String?  @map("logo_url")
+  faviconUrl   String?  @map("favicon_url")
+  primaryColor String   @default("#2563eb") @map("primary_color")
+  createdAt    DateTime @default(now()) @map("created_at")
+  users        User[]
+  leadCompanies LeadCompany[]
+  enquiries     Enquiry[]
+  quotations    Quotation[]
+  callActivities CallActivity[]
+  contracts     Contract[]
+
+  @@map("tenants")
 }

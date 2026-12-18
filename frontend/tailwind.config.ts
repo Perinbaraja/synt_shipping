@@ -6,7 +6,7 @@ const config: Config = {
     extend: {
       colors: {
         synt: {
-          primary: '#2D70B8',
+          primary: 'rgb(var(--primary-color-rgb) / <alpha-value>)',
           secondary: '#304FA0',
           navy: '#20236B',
           'navy-hover': '#181B54',

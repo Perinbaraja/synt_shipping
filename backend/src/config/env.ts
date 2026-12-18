@@ -22,6 +22,7 @@ const envSchema = z.object({
   JWT_ACCESS_EXPIRES_IN: z.string().min(1).default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().min(1).default('7d'),
   COOKIE_SECURE: booleanFromString,
+  COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).optional(),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
   LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),

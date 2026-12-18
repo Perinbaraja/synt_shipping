@@ -2,6 +2,7 @@ import { UserRole } from '@prisma/client';
 
 export interface PublicUser {
   id: string;
+  tenantId: string;
   name: string;
   email: string;
   role: UserRole;
@@ -12,6 +13,7 @@ export interface PublicUser {
 
 export interface AccessTokenPayload {
   sub: string;
+  tenantId: string;
   email: string;
   role: UserRole;
   type: 'access';
