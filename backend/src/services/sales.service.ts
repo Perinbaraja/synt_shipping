@@ -1,0 +1,570 @@
+import { Prisma } from '@prisma/client';
+import { prisma } from '../config/prisma';
+import { NotFoundError } from '../utils/errors';
+
+const MAX_LIST_RESULTS = 200;
+
+function parseCsvParam(value: unknown): string[] {
+  if (typeof value !== 'string' || !value.trim()) {
+    return [];
+  }
+  return value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function parseSortDirection(value: unknown): 'asc' | 'desc' {
+  return String(value).toUpperCase() === 'ASC' ? 'asc' : 'desc';
+}
+
+export interface LeadQueryParams {
+  companyName?: string;
+  salesContact?: string;
+  domesticOverseas?: string;
+  country?: string;
+  prospect?: string;
+  leadSource?: string;
+  statuses?: string;
+  cargoTypes?: string;
+  serviceTypes?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  orderByField?: string;
+  orderByDir?: string;
+}
+
+export interface EnquiryQueryParams {
+  enquiryNo?: string;
+  fromDate?: string;
+  toDate?: string;
+  company?: string;
+  contactName?: string;
+  shipmentType?: string;
+  enquiryProspect?: string;
+  quotationSent?: string;
+  statuses?: string;
+  financialYear?: string;
+  orderByField?: string;
+  orderByDir?: string;
+}
+
+export interface QuotationQueryParams {
+  quotationNo?: string;
+  fromDate?: string;
+  toDate?: string;
+  quotationRef?: string;
+  contactName?: string;
+  shipmentType?: string;
+  shipmentTerm?: string;
+  statuses?: string;
+  customerType?: string;
+  quotationType?: string;
+  financialYear?: string;
+  orderByField?: string;
+  orderByDir?: string;
+}
+
+export interface CallActivityQueryParams {
+  modules?: string;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface ContractQueryParams {
+  transactionType?: string;
+  contractRef?: string;
+  applicableTo?: string;
+  extCompany?: string;
+  statuses?: string;
+}
+
+class SalesService {
+  async listLeads(tenantId: string, query: LeadQueryParams) {
+    const statuses = parseCsvParam(query.statuses);
+    const cargoTypes = parseCsvParam(query.cargoTypes);
+    const serviceTypes = parseCsvParam(query.serviceTypes);
+
+    const where: Prisma.LeadCompanyWhereInput = {
+      tenantId,
+      ...(query.companyName
+        ? {
+            companyName: {
+              contains: query.companyName.trim(),
+              mode: 'insensitive',
+            },
+          }
+        : {}),
+      ...(query.salesContact
+        ? {
+            salesContact: {
+              contains: query.salesContact.trim(),
+              mode: 'insensitive',
+            },
+          }
+        : {}),
+      ...(query.domesticOverseas && query.domesticOverseas !== 'ALL'
+        ? { domesticOverseas: query.domesticOverseas }
+        : {}),
+      ...(query.country && query.country !== 'ALL'
+        ? { country: query.country }
+        : {}),
+      ...(query.prospect && query.prospect !== 'ALL'
+        ? { prospect: query.prospect }
+        : {}),
+      ...(query.leadSource && query.leadSource !== 'ALL'
+        ? { leadSource: query.leadSource }
+        : {}),
+      ...(statuses.length > 0 ? { status: { in: statuses } } : {}),
+      ...(cargoTypes.length > 0 ? { cargoType: { in: cargoTypes } } : {}),
+      ...(serviceTypes.length > 0
+        ? { serviceType: { in: serviceTypes } }
+        : {}),
+      ...(query.createdFrom || query.createdTo
+        ? {
+            createdDate: {
+              ...(query.createdFrom ? { gte: query.createdFrom } : {}),
+              ...(query.createdTo ? { lte: query.createdTo } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const allowedSortFields = new Set([
+      'createdDate',
+      'companyName',
+      'prospect',
+      'nextFollowupDate',
+    ]);
+    const sortField =
+      query.orderByField && allowedSortFields.has(query.orderByField)
+        ? query.orderByField
+        : 'createdDate';
+    const sortDir = parseSortDirection(query.orderByDir);
+
+    return prisma.leadCompany.findMany({
+      where,
+      orderBy: { [sortField]: sortDir },
+      take: MAX_LIST_RESULTS,
+    });
+  }
+
+  async createLead(tenantId: string, data: Record<string, unknown>) {
+    const { id: _ignored, ...rest } = data;
+    return prisma.leadCompany.create({
+      data: {
+        ...(rest as Prisma.LeadCompanyUncheckedCreateInput),
+        tenantId,
+      },
+    });
+  }
+
+  async updateLead(
+    tenantId: string,
+    id: string,
+    data: Record<string, unknown>
+  ) {
+    const existing = await prisma.leadCompany.findFirst({
+      where: { id, tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundError('Lead company not found', 'LEAD_NOT_FOUND');
+    }
+    const { id: _ignored, tenantId: _t, ...rest } = data;
+    return prisma.leadCompany.update({
+      where: { id },
+      data: rest as Prisma.LeadCompanyUncheckedUpdateInput,
+    });
+  }
+
+  async listEnquiries(tenantId: string, query: EnquiryQueryParams) {
+    const statuses = parseCsvParam(query.statuses);
+
+    const where: Prisma.EnquiryWhereInput = {
+      tenantId,
+      ...(query.enquiryNo
+        ? {
+            enquiryNo: {
+              contains: query.enquiryNo.trim(),
+              mode: 'insensitive',
+            },
+          }
+        : {}),
+      ...(query.company
+        ? { company: { contains: query.company.trim(), mode: 'insensitive' } }
+        : {}),
+      ...(query.contactName
+        ? {
+            contactName: {
+              contains: query.contactName.trim(),
+              mode: 'insensitive',
+            },
+          }
+        : {}),
+      ...(query.shipmentType && query.shipmentType !== 'ALL'
+        ? { shipmentType: query.shipmentType }
+        : {}),
+      ...(query.enquiryProspect && query.enquiryProspect !== 'ALL'
+        ? { enquiryProspect: query.enquiryProspect }
+        : {}),
+      ...(query.quotationSent && query.quotationSent !== 'ALL'
+        ? { quotationSent: query.quotationSent }
+        : {}),
+      ...(statuses.length > 0 ? { status: { in: statuses } } : {}),
+      ...(query.financialYear ? { financialYear: query.financialYear } : {}),
+      ...(query.fromDate || query.toDate
+        ? {
+            enquiryDate: {
+              ...(query.fromDate ? { gte: query.fromDate } : {}),
+              ...(query.toDate ? { lte: query.toDate } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const allowedSortFields = new Set(['enquiryDate', 'enquiryNo', 'company']);
+    const sortField =
+      query.orderByField && allowedSortFields.has(query.orderByField)
+        ? query.orderByField
+        : 'enquiryDate';
+    const sortDir = parseSortDirection(query.orderByDir);
+
+    return prisma.enquiry.findMany({
+      where,
+      orderBy: { [sortField]: sortDir },
+      take: MAX_LIST_RESULTS,
+    });
+  }
+
+  async createEnquiry(tenantId: string, data: Record<string, unknown>) {
+    const { id: _ignored, ...rest } = data;
+    return prisma.enquiry.create({
+      data: {
+        ...(rest as Prisma.EnquiryUncheckedCreateInput),
+        tenantId,
+      },
+    });
+  }
+
+  async updateEnquiry(
+    tenantId: string,
+    id: string,
+    data: Record<string, unknown>
+  ) {
+    const existing = await prisma.enquiry.findFirst({
+      where: { id, tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundError('Enquiry not found', 'ENQUIRY_NOT_FOUND');
+    }
+    const { id: _ignored, tenantId: _t, ...rest } = data;
+    return prisma.enquiry.update({
+      where: { id },
+      data: rest as Prisma.EnquiryUncheckedUpdateInput,
+    });
+  }
+
+  async listQuotations(tenantId: string, query: QuotationQueryParams) {
+    const statuses = parseCsvParam(query.statuses);
+
+    const where: Prisma.QuotationWhereInput = {
+      tenantId,
+      ...(query.quotationNo
+        ? {
+            quotationNo: {
+              contains: query.quotationNo.trim(),
+              mode: 'insensitive',
+            },
+          }
+        : {}),
+      ...(query.quotationRef
+        ? {
+            quotationRef: {
+              contains: query.quotationRef.trim(),
+              mode: 'insensitive',
+            },
+          }
+        : {}),
+      ...(query.contactName
+        ? {
+            contactName: {
+              contains: query.contactName.trim(),
+              mode: 'insensitive',
+            },
+          }
+        : {}),
+      ...(query.shipmentType && query.shipmentType !== 'ALL'
+        ? { shipmentType: query.shipmentType }
+        : {}),
+      ...(query.shipmentTerm && query.shipmentTerm !== 'ALL'
+        ? { shipmentTerm: query.shipmentTerm }
+        : {}),
+      ...(statuses.length > 0 ? { status: { in: statuses } } : {}),
+      ...(query.customerType && query.customerType !== 'ALL'
+        ? { customerType: query.customerType }
+        : {}),
+      ...(query.quotationType && query.quotationType !== 'ALL'
+        ? { quotationType: query.quotationType }
+        : {}),
+      ...(query.financialYear ? { financialYear: query.financialYear } : {}),
+      ...(query.fromDate || query.toDate
+        ? {
+            quotationDate: {
+              ...(query.fromDate ? { gte: query.fromDate } : {}),
+              ...(query.toDate ? { lte: query.toDate } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const allowedSortFields = new Set([
+      'quotationDate',
+      'quotationNo',
+      'company',
+    ]);
+    const sortField =
+      query.orderByField && allowedSortFields.has(query.orderByField)
+        ? query.orderByField
+        : 'quotationDate';
+    const sortDir = parseSortDirection(query.orderByDir);
+
+    return prisma.quotation.findMany({
+      where,
+      orderBy: { [sortField]: sortDir },
+      take: MAX_LIST_RESULTS,
+    });
+  }
+
+  async createQuotation(tenantId: string, data: Record<string, unknown>) {
+    const { id: _ignored, ...rest } = data;
+    return prisma.quotation.create({
+      data: {
+        ...(rest as Prisma.QuotationUncheckedCreateInput),
+        tenantId,
+      },
+    });
+  }
+
+  async updateQuotation(
+    tenantId: string,
+    id: string,
+    data: Record<string, unknown>
+  ) {
+    const existing = await prisma.quotation.findFirst({
+      where: { id, tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundError('Quotation not found', 'QUOTATION_NOT_FOUND');
+    }
+    const { id: _ignored, tenantId: _t, ...rest } = data;
+    return prisma.quotation.update({
+      where: { id },
+      data: rest as Prisma.QuotationUncheckedUpdateInput,
+    });
+  }
+
+  async listCallActivities(tenantId: string, query: CallActivityQueryParams) {
+    const modules = parseCsvParam(query.modules);
+
+    return prisma.callActivity.findMany({
+      where: {
+        tenantId,
+        ...(modules.length > 0 ? { module: { in: modules } } : {}),
+        ...(query.fromDate || query.toDate
+          ? {
+              callDate: {
+                ...(query.fromDate ? { gte: query.fromDate } : {}),
+                ...(query.toDate ? { lte: query.toDate } : {}),
+              },
+            }
+          : {}),
+      },
+      orderBy: { callDate: 'desc' },
+      take: MAX_LIST_RESULTS,
+    });
+  }
+
+  async listContracts(tenantId: string, query: ContractQueryParams) {
+    const statuses = parseCsvParam(query.statuses);
+
+    return prisma.contract.findMany({
+      where: {
+        tenantId,
+        ...(query.transactionType && query.transactionType !== 'ALL'
+          ? { transactionType: query.transactionType }
+          : {}),
+        ...(query.contractRef
+          ? {
+              contractRef: {
+                contains: query.contractRef.trim(),
+                mode: 'insensitive',
+              },
+            }
+          : {}),
+        ...(query.applicableTo && query.applicableTo !== 'ALL'
+          ? { applicableTo: query.applicableTo }
+          : {}),
+        ...(query.extCompany
+          ? {
+              extCompany: {
+                contains: query.extCompany.trim(),
+                mode: 'insensitive',
+              },
+            }
+          : {}),
+        ...(statuses.length > 0 ? { status: { in: statuses } } : {}),
+      },
+      orderBy: { fromDate: 'desc' },
+      take: MAX_LIST_RESULTS,
+    });
+  }
+
+  async createContract(tenantId: string, data: Record<string, unknown>) {
+    const { id: _ignored, ...rest } = data;
+    return prisma.contract.create({
+      data: {
+        ...(rest as Prisma.ContractUncheckedCreateInput),
+        tenantId,
+      },
+    });
+  }
+
+  async updateContract(
+    tenantId: string,
+    id: string,
+    data: Record<string, unknown>
+  ) {
+    const existing = await prisma.contract.findFirst({
+      where: { id, tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundError('Contract not found', 'CONTRACT_NOT_FOUND');
+    }
+    const { id: _ignored, tenantId: _t, ...rest } = data;
+    return prisma.contract.update({
+      where: { id },
+      data: rest as Prisma.ContractUncheckedUpdateInput,
+    });
+  }
+
+  async getDashboardSalesQueue(
+    tenantId: string,
+    queueKey: string,
+    financialYear: string
+  ): Promise<Record<string, unknown>[]> {
+    const today = new Date().toISOString().slice(0, 10);
+
+    switch (queueKey) {
+      case 'upcoming-followups': {
+        const rows = await prisma.callActivity.findMany({
+          where: { tenantId, followupDate: { gte: today } },
+          orderBy: { followupDate: 'asc' },
+          take: 50,
+        });
+        return rows.map((r) => ({
+          id: r.id,
+          module: r.module,
+          followupDetails: r.name,
+          followType: r.followType,
+          contactPerson: r.contactPerson,
+          contactPersonEmail: '',
+          contactPersonMobile: r.mobile,
+          callDate: r.callDate,
+          inTime: '',
+          outTime: '',
+          nextFollowupDate: r.followupDate,
+          callActivity: r.remarks,
+          nextAction: r.nextAction,
+        }));
+      }
+      case 'expired-followups': {
+        const rows = await prisma.callActivity.findMany({
+          where: { tenantId, followupDate: { lt: today, not: '' } },
+          orderBy: { followupDate: 'desc' },
+          take: 50,
+        });
+        return rows.map((r) => ({
+          id: r.id,
+          module: r.module,
+          followupDetails: r.name,
+          followType: r.followType,
+          contactPerson: r.contactPerson,
+          contactPersonEmail: '',
+          contactPersonMobile: r.mobile,
+          callDate: r.callDate,
+          inTime: '',
+          outTime: '',
+          nextFollowupDate: r.followupDate,
+          callActivity: r.remarks,
+          nextAction: r.nextAction,
+        }));
+      }
+      case 'enquiry-upcoming-cutoff':
+      case 'enquiry-expired-cutoff': {
+        const rows = await prisma.enquiry.findMany({
+          where: {
+            tenantId,
+            financialYear,
+            cutoffDate:
+              queueKey === 'enquiry-upcoming-cutoff'
+                ? { gte: today }
+                : { lt: today, not: '' },
+          },
+          take: 50,
+        });
+        return rows.map((e) => ({
+          id: e.id,
+          enquiryNo: e.enquiryNo,
+          enquiryDate: e.enquiryDate,
+          customerName: e.company,
+          enquiryCutoffDate: e.cutoffDate,
+          contactPerson: e.contactName,
+          contactPersonEmail: e.email,
+          contactPersonMobile: e.mobile,
+        }));
+      }
+      case 'enquiry-pending-quote': {
+        const rows = await prisma.enquiry.findMany({
+          where: { tenantId, financialYear, quotationSent: 'NO' },
+          take: 50,
+        });
+        return rows.map((e) => ({
+          id: e.id,
+          enquiryNo: e.enquiryNo,
+          enquiryDate: e.enquiryDate,
+          customer: e.company,
+          branch: e.branch,
+          prospect: e.enquiryProspect,
+          shipmentDetails: `${e.shipmentType} | ${e.originPort} -> ${e.destinationPort}`,
+        }));
+      }
+      case 'quotations-in-progress':
+      case 'quotation-pending-approval':
+      case 'quotation-pending-finalize': {
+        const rows = await prisma.quotation.findMany({
+          where: { tenantId, financialYear },
+          take: 50,
+        });
+        return rows.map((q) => ({
+          id: q.id,
+          quotationNo: q.quotationNo,
+          quotationDate: q.quotationDate,
+          enquiryNo: '',
+          versionNo: 'V1',
+          versionDate: q.quotationDate,
+          amount: '0.00',
+          shipmentType: q.shipmentType,
+          customer: q.company,
+          branch: q.branch,
+          origin: q.originPort,
+          destination: q.destinationPort,
+          shipmentDetails: `${q.shipmentType} | ${q.originPort} -> ${q.destinationPort}`,
+        }));
+      }
+      default:
+        return [];
+    }
+  }
+}
+
+export const salesService = new SalesService();

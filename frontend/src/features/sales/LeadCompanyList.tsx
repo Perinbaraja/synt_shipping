@@ -1,0 +1,489 @@
+import React, { useMemo, useState } from 'react';
+import { ColumnDef } from '@tanstack/react-table';
+import {
+  FileSpreadsheet,
+  FileUp,
+  Plus,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { DataGrid } from '../../components/ui/DataGrid';
+import { MultiSelectDropdown } from '../../components/ui/MultiSelectDropdown';
+import { useTabStore } from '../../stores/useTabStore';
+import { useToastStore } from '../../stores/useToastStore';
+import { MASTER_OPTIONS } from './salesMockData';
+import { LeadFilterParams } from './salesService';
+import { LeadCompany } from './salesTypes';
+import { useLeads } from './useSalesQueries';
+
+function thirtyDaysAgoIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 30);
+  return d.toISOString().slice(0, 10);
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export const LeadCompanyList: React.FC = () => {
+  const openTab = useTabStore((s) => s.openTab);
+  const showToast = useToastStore((s) => s.showToast);
+
+  const [companyName, setCompanyName] = useState('');
+  const [salesContact, setSalesContact] = useState('');
+  const [domesticOverseas, setDomesticOverseas] = useState('ALL');
+  const [country, setCountry] = useState('ALL');
+  const [prospect, setProspect] = useState('ALL');
+  const [leadSource, setLeadSource] = useState('ALL');
+  const [reportTemplate, setReportTemplate] = useState('STANDARD');
+  const [statuses, setStatuses] = useState<string[]>([]);
+  const [cargoTypes, setCargoTypes] = useState<string[]>([]);
+  const [serviceTypes, setServiceTypes] = useState<string[]>([]);
+  const [createdFrom, setCreatedFrom] = useState(thirtyDaysAgoIso);
+  const [createdTo, setCreatedTo] = useState(todayIso);
+  const [orderByField, setOrderByField] = useState('createdDate');
+  const [orderByDir, setOrderByDir] = useState<'ASC' | 'DSC'>('DSC');
+  const [appliedFilters, setAppliedFilters] = useState<LeadFilterParams>({});
+  const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
+
+  const {
+    data: filteredData = [],
+    isLoading,
+    isError,
+  } = useLeads(appliedFilters);
+
+  const handleSearch = (): void => {
+    setAppliedFilters({
+      companyName,
+      salesContact,
+      domesticOverseas,
+      country,
+      prospect,
+      leadSource,
+      statuses,
+      cargoTypes,
+      serviceTypes,
+      createdFrom,
+      createdTo,
+      orderByField,
+      orderByDir,
+    });
+  };
+
+  const handleClear = (): void => {
+    setCompanyName('');
+    setSalesContact('');
+    setDomesticOverseas('ALL');
+    setCountry('ALL');
+    setProspect('ALL');
+    setLeadSource('ALL');
+    setReportTemplate('STANDARD');
+    setStatuses([]);
+    setCargoTypes([]);
+    setServiceTypes([]);
+    setCreatedFrom(thirtyDaysAgoIso());
+    setCreatedTo(todayIso());
+    setOrderByField('createdDate');
+    setOrderByDir('DSC');
+    setAppliedFilters({});
+  };
+
+  const handleExportLeadsExcel = (fileName: string): void => {
+    const ws = XLSX.utils.json_to_sheet(
+      filteredData.map((l) => ({
+        'COMPANY NAME': l.companyName,
+        CITY: l.city,
+        COUNTRY: l.country,
+        WEBSITE: l.website,
+        PROSPECT: l.prospect,
+        'SALES CONTACT': l.salesContact,
+        'CREATED DATE': l.createdDate,
+        'NEXT FOLLOWUP DATE': l.nextFollowupDate,
+        'LEAD SOURCE': l.leadSource,
+      }))
+    );
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'LeadCompany');
+    XLSX.writeFile(wb, `${fileName}.xlsx`);
+    showToast(`Exported ${fileName}.xlsx`);
+  };
+
+  const handleExportLeadContacts = (): void => {
+    const rows = filteredData.flatMap((l) =>
+      l.contacts.map((c) => ({
+        'COMPANY NAME': l.companyName,
+        NAME: c.name,
+        DESIGNATION: c.designation,
+        MOBILE: `${c.countryCode} ${c.mobile}`,
+        PHONE: c.phone,
+        EMAIL: c.email,
+        'KEY PERSON': c.keyPerson ? 'YES' : 'NO',
+      }))
+    );
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'LeadContacts');
+    XLSX.writeFile(wb, 'lead_contacts.xlsx');
+    showToast(`Exported ${rows.length} contact(s) to lead_contacts.xlsx`);
+  };
+
+  const columns = useMemo<ColumnDef<LeadCompany, unknown>[]>(
+    () => [
+      { accessorKey: 'companyName', header: 'COMPANY NAME' },
+      { accessorKey: 'city', header: 'CITY' },
+      { accessorKey: 'country', header: 'COUNTRY' },
+      { accessorKey: 'website', header: 'WEBSITE' },
+      { accessorKey: 'prospect', header: 'PROSPECT' },
+      { accessorKey: 'salesContact', header: 'SALES CONTACT' },
+      { accessorKey: 'createdDate', header: 'CREATED DATE' },
+      { accessorKey: 'nextFollowupDate', header: 'NEXT FOLLOWUP DATE' },
+      { accessorKey: 'leadSource', header: 'LEAD SOURCE' },
+      {
+        id: 'view',
+        header: 'VIEW',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <button
+            type="button"
+            onClick={() =>
+              openTab({
+                id: `lead-detail-${row.original.id}`,
+                title: `LEAD: ${row.original.companyName}`,
+                moduleKey: 'LEADCOMPANY_DETAIL',
+                params: { id: row.original.id },
+              })
+            }
+            className="rounded bg-[#1E3A5F] px-2.5 py-1 text-[10px] font-bold text-white hover:opacity-90"
+          >
+            VIEW
+          </button>
+        ),
+      },
+    ],
+    [openTab]
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1E3A5F] px-4 py-2.5 text-white">
+          <h2 className="text-xs font-bold tracking-wider">
+            LEADCOMPANY LISTING
+          </h2>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                openTab({
+                  id: `lead-new-${Date.now()}`,
+                  title: 'NEW LEAD COMPANY',
+                  moduleKey: 'LEADCOMPANY_DETAIL',
+                })
+              }
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              ADD
+            </button>
+            <button
+              type="button"
+              onClick={handleSearch}
+              className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-3 py-1 text-[11px] font-bold text-white hover:bg-white/25"
+            >
+              <Search className="h-3.5 w-3.5" />
+              SEARCH
+            </button>
+            <button
+              type="button"
+              onClick={handleClear}
+              className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1 text-[11px] font-bold text-white hover:bg-white/20"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              CLEAR
+            </button>
+          </div>
+        </div>
+
+        {/* 13-input 6-column Filter Panel */}
+        <div className="grid grid-cols-1 gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              COMPANY NAME
+            </label>
+            <input
+              type="text"
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              placeholder="Search company..."
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              SALES CONTACT
+            </label>
+            <input
+              type="text"
+              value={salesContact}
+              onChange={(e) => setSalesContact(e.target.value)}
+              placeholder="Sales contact..."
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              DOMESTIC/OVERSEAS
+            </label>
+            <select
+              value={domesticOverseas}
+              onChange={(e) => setDomesticOverseas(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            >
+              <option value="ALL">ALL</option>
+              <option value="DOMESTIC">DOMESTIC</option>
+              <option value="OVERSEAS">OVERSEAS</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              COUNTRY
+            </label>
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            >
+              <option value="ALL">ALL</option>
+              {MASTER_OPTIONS.countries.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              PROSPECT
+            </label>
+            <select
+              value={prospect}
+              onChange={(e) => setProspect(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            >
+              <option value="ALL">ALL</option>
+              {MASTER_OPTIONS.prospects.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              LEAD SOURCE
+            </label>
+            <select
+              value={leadSource}
+              onChange={(e) => setLeadSource(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            >
+              <option value="ALL">ALL</option>
+              {MASTER_OPTIONS.leadSources.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <MultiSelectDropdown
+            label="STATUS"
+            options={MASTER_OPTIONS.statuses}
+            value={statuses}
+            onChange={setStatuses}
+          />
+
+          <MultiSelectDropdown
+            label="CARGO TYPE"
+            options={MASTER_OPTIONS.cargoTypes}
+            value={cargoTypes}
+            onChange={setCargoTypes}
+          />
+
+          <MultiSelectDropdown
+            label="SERVICE TYPE"
+            options={MASTER_OPTIONS.serviceTypes}
+            value={serviceTypes}
+            onChange={setServiceTypes}
+          />
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              CREATED DATE FROM
+            </label>
+            <input
+              type="date"
+              value={createdFrom}
+              onChange={(e) => setCreatedFrom(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              CREATED DATE TO
+            </label>
+            <input
+              type="date"
+              value={createdTo}
+              onChange={(e) => setCreatedTo(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              REPORT TEMPLATE
+            </label>
+            <select
+              value={reportTemplate}
+              onChange={(e) => setReportTemplate(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            >
+              {MASTER_OPTIONS.reportTemplates.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
+              ORDER BY
+            </label>
+            <div className="flex gap-2">
+              <select
+                value={orderByField}
+                onChange={(e) => setOrderByField(e.target.value)}
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+              >
+                <option value="createdDate">CREATED DATE</option>
+                <option value="companyName">COMPANY NAME</option>
+                <option value="prospect">PROSPECT</option>
+                <option value="nextFollowupDate">NEXT FOLLOWUP DATE</option>
+              </select>
+              <select
+                value={orderByDir}
+                onChange={(e) => setOrderByDir(e.target.value as 'ASC' | 'DSC')}
+                className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+              >
+                <option value="ASC">ASC</option>
+                <option value="DSC">DSC</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* DataGrid */}
+        <div className="p-4">
+          <DataGrid
+            columns={columns}
+            data={filteredData}
+            exportFileName="lead_companies"
+            isLoading={isLoading}
+            isError={isError}
+            showRecordCapNotice
+          />
+        </div>
+
+        {/* Bottom Action Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setBulkUploadOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
+          >
+            <FileUp className="h-3.5 w-3.5" />
+            EXCEL BULK UPLOAD
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportLeadContacts}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+              LEADCONTACT EXCEL
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExportLeadsExcel('leadcompany_report')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+              GENERATE EXCEL
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                showToast(`Generated ${reportTemplate} report preview.`, 'info')
+              }
+              className="rounded-lg bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
+            >
+              CUSTOMIZED REPORT
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {bulkUploadOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between rounded-t-2xl bg-[#1E3A5F] px-5 py-3 text-white">
+              <span className="text-xs font-bold">
+                LEAD COMPANY EXCEL BULK UPLOAD
+              </span>
+              <button
+                type="button"
+                onClick={() => setBulkUploadOpen(false)}
+                className="rounded p-1 hover:bg-white/15"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-5">
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-[#1E3A5F]">
+                <FileUp className="h-8 w-8 text-[#1E3A5F]" />
+                <span className="mt-2 text-xs font-bold text-slate-700">
+                  Drag &amp; drop Excel (.xlsx / .csv) file here
+                </span>
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) {
+                      setBulkUploadOpen(false);
+                      showToast(`Queued ${f.name} for bulk import.`);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+};
