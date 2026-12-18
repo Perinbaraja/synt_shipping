@@ -1,15 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { tenantService } from '../services/tenantService';
 import { TenantConfig } from '../types/tenant.types';
-import { appEnv } from '../utils/env';
+import { resolveTenantDomain } from '../utils/tenantDomain';
 
-export function resolveTenantDomain(): string {
-  const hostname = window.location.hostname.trim().toLowerCase();
-  if (hostname === 'localhost' && appEnv.devDomain) {
-    return appEnv.devDomain.trim().toLowerCase();
-  }
-  return hostname;
-}
+export { resolveTenantDomain };
 
 export interface UseTenantResult {
   tenant: TenantConfig | null;

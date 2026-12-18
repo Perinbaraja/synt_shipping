@@ -5,7 +5,7 @@ import { PrismaClient, UserRole } from '@prisma/client';
 const prisma = new PrismaClient();
 const BCRYPT_SALT_ROUNDS = 12;
 
-async function seedTenants(): Promise<void> {
+async function seedTenants(): Promise<Map<string, string>> {
   const sampleTenants = [
     {
       name: 'SYNT SHIPPING',
@@ -30,6 +30,8 @@ async function seedTenants(): Promise<void> {
     },
   ];
 
+  const tenantIdsByDomain = new Map<string, string>();
+
   for (const tenant of sampleTenants) {
     const record = await prisma.tenant.upsert({
       where: { domain: tenant.domain },
@@ -42,58 +44,108 @@ async function seedTenants(): Promise<void> {
       create: tenant,
       select: { id: true, name: true, domain: true },
     });
+    tenantIdsByDomain.set(record.domain, record.id);
     console.info(`Seeded tenant: ${record.name} (${record.domain})`);
   }
+
+  return tenantIdsByDomain;
 }
 
-async function seedAdminUser(): Promise<void> {
-  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD;
-  const name = process.env.SEED_ADMIN_NAME?.trim() || 'SYNT Admin';
+async function upsertTenantUser(params: {
+  tenantId: string;
+  name: string;
+  email: string;
+  password: string;
+  role: UserRole;
+}): Promise<void> {
+  const passwordHash = await bcrypt.hash(params.password, BCRYPT_SALT_ROUNDS);
+  const email = params.email.trim().toLowerCase();
 
-  if (!email || !password) {
+  const user = await prisma.user.upsert({
+    where: {
+      tenantId_email: {
+        tenantId: params.tenantId,
+        email,
+      },
+    },
+    update: {
+      name: params.name,
+      passwordHash,
+      role: params.role,
+      isActive: true,
+    },
+    create: {
+      tenantId: params.tenantId,
+      name: params.name,
+      email,
+      passwordHash,
+      role: params.role,
+      isActive: true,
+    },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      tenantId: true,
+    },
+  });
+
+  console.info(
+    `Seeded user: ${user.email} (${user.role}) for tenant ${user.tenantId}`
+  );
+}
+
+async function seedUsers(tenantIdsByDomain: Map<string, string>): Promise<void> {
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const adminName = process.env.SEED_ADMIN_NAME?.trim() || 'SYNT Admin';
+
+  if (!adminEmail || !adminPassword) {
     throw new Error(
       'SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD must be set in the environment before running the seed script.'
     );
   }
 
-  if (password.length < 8) {
+  if (adminPassword.length < 8) {
     throw new Error('SEED_ADMIN_PASSWORD must be at least 8 characters long.');
   }
 
-  const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
+  const defaultTenantId = tenantIdsByDomain.get('localhost');
+  const acmeTenantId = tenantIdsByDomain.get('acme.localhost');
+  const globexTenantId = tenantIdsByDomain.get('globex.localhost');
 
-  const admin = await prisma.user.upsert({
-    where: { email },
-    update: {
-      name,
-      passwordHash,
-      role: UserRole.ADMIN,
-      isActive: true,
-    },
-    create: {
-      name,
-      email,
-      passwordHash,
-      role: UserRole.ADMIN,
-      isActive: true,
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      isActive: true,
-      createdAt: true,
-    },
+  if (!defaultTenantId || !acmeTenantId || !globexTenantId) {
+    throw new Error('Expected sample tenants were not created.');
+  }
+
+  await upsertTenantUser({
+    tenantId: defaultTenantId,
+    name: adminName,
+    email: adminEmail,
+    password: adminPassword,
+    role: UserRole.ADMIN,
   });
 
-  console.info(`Seeded initial admin user: ${admin.email} (${admin.id})`);
+  await upsertTenantUser({
+    tenantId: acmeTenantId,
+    name: 'Acme Admin',
+    email: 'acme.admin@syntshipping.com',
+    password: adminPassword,
+    role: UserRole.ADMIN,
+  });
+
+  await upsertTenantUser({
+    tenantId: globexTenantId,
+    name: 'Globex Operator',
+    email: 'globex.user@syntshipping.com',
+    password: adminPassword,
+    role: UserRole.OPERATOR,
+  });
 }
 
 async function main(): Promise<void> {
-  await seedTenants();
-  await seedAdminUser();
+  const tenantIdsByDomain = await seedTenants();
+  await seedUsers(tenantIdsByDomain);
 }
 
 main()

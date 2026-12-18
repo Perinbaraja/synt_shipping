@@ -38,7 +38,7 @@ export async function authenticate(
       where: { id: payload.sub },
     });
 
-    if (!user || !user.isActive) {
+    if (!user || !user.isActive || user.tenantId !== payload.tenantId) {
       throw new UnauthorizedError(
         'User account is unavailable or inactive',
         'ACCOUNT_INACTIVE'
