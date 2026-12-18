@@ -43,7 +43,10 @@ async function refreshAccessToken(): Promise<string | null> {
       {},
       {
         withCredentials: true,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-Domain': resolveTenantDomain(),
+        },
       }
     );
 

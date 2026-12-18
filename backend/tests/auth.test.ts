@@ -407,10 +407,23 @@ test('Full auth lifecycle: login -> /me -> /refresh -> /logout', async () => {
   });
   assert.equal(meRes.status, 200);
 
+  // Cross-tenant refresh must fail with 401
+  const wrongTenantRefreshRes = await fetch(`${baseUrl}/auth/refresh`, {
+    method: 'POST',
+    headers: {
+      Cookie: cookiePair,
+      'X-Tenant-Domain': 'globex.localhost',
+    },
+  });
+  assert.equal(wrongTenantRefreshRes.status, 401);
+
   // Refresh session rotates token
   const refreshRes = await fetch(`${baseUrl}/auth/refresh`, {
     method: 'POST',
-    headers: { Cookie: cookiePair },
+    headers: {
+      Cookie: cookiePair,
+      'X-Tenant-Domain': 'acme.localhost',
+    },
   });
   assert.equal(refreshRes.status, 200);
   const rotatedCookieHeader = refreshRes.headers.get('set-cookie') ?? '';
@@ -421,7 +434,10 @@ test('Full auth lifecycle: login -> /me -> /refresh -> /logout', async () => {
   // Reusing old revoked refresh token must fail
   const reuseRes = await fetch(`${baseUrl}/auth/refresh`, {
     method: 'POST',
-    headers: { Cookie: cookiePair },
+    headers: {
+      Cookie: cookiePair,
+      'X-Tenant-Domain': 'acme.localhost',
+    },
   });
   assert.equal(reuseRes.status, 401);
 
@@ -434,7 +450,10 @@ test('Full auth lifecycle: login -> /me -> /refresh -> /logout', async () => {
 
   const afterLogoutRefresh = await fetch(`${baseUrl}/auth/refresh`, {
     method: 'POST',
-    headers: { Cookie: rotatedCookiePair },
+    headers: {
+      Cookie: rotatedCookiePair,
+      'X-Tenant-Domain': 'acme.localhost',
+    },
   });
   assert.equal(afterLogoutRefresh.status, 401);
 });

@@ -77,8 +77,8 @@ export function createApp(): Express {
     })
   );
 
-  app.use(express.json({ limit: '16kb' }));
-  app.use(express.urlencoded({ extended: false, limit: '16kb' }));
+  app.use(express.json({ limit: '2mb' }));
+  app.use(express.urlencoded({ extended: false, limit: '2mb' }));
   app.use(cookieParser());
 
   app.use(env.API_PREFIX, apiRateLimiter, apiRouter);

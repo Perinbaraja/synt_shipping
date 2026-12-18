@@ -5,6 +5,9 @@
 :root {
   --primary-color: #2d70b8;
   --primary-color-rgb: 45 112 184;
+  --skin-banner: #1e1b4b;
+  --skin-navbar: #312e81;
+  --skin-accent: #4f46e5;
 }
 
 @layer base {

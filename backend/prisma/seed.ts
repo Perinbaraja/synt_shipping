@@ -143,9 +143,297 @@ async function seedUsers(tenantIdsByDomain: Map<string, string>): Promise<void> 
   });
 }
 
+async function seedSalesData(tenantId: string): Promise<void> {
+  const existingLeadCount = await prisma.leadCompany.count({ where: { tenantId } });
+  if (existingLeadCount === 0) {
+    await prisma.leadCompany.createMany({
+      data: [
+        {
+          tenantId,
+          companyName: 'HRLASER ENGINEERING PVT LTD',
+          domesticOverseas: 'DOMESTIC',
+          city: 'CHENNAI',
+          state: 'TAMIL NADU',
+          country: 'INDIA',
+          pinCode: '600058',
+          address: 'Plot 42, Ambattur Industrial Estate, Chennai',
+          website: 'https://hrlaser.example.com',
+          prospect: 'HOT',
+          salesContact: 'RAMSIVA',
+          createdDate: '2026-12-01',
+          nextFollowupDate: '2026-12-22',
+          leadSource: 'COLD CALL',
+          cargoType: 'MACHINERY',
+          serviceType: 'SEA FCL',
+          applicableTo: ['Shipper', 'Freight Forwarder'],
+          status: 'OPEN',
+          companyProfile: 'Industrial laser machinery exporter to EU and Middle East.',
+          contacts: [
+            {
+              id: 'lc-1',
+              name: 'RAMSIVA',
+              designation: 'Logistics Manager',
+              countryCode: '+91',
+              mobile: '7358546481',
+              phone: '044-26251122',
+              email: 'ramsiva@hrlaser.example.com',
+              teamsId: 'ramsiva@hrlaser.example.com',
+              keyPerson: true,
+            },
+          ],
+          progressUpdates: [
+            {
+              id: 'pu-1',
+              date: '2026-12-05',
+              callType: 'INITIAL VISIT',
+              remarks: 'Discussed monthly 4x40HC shipments to Hamburg.',
+              nextFollowupDate: '2026-12-22',
+              createdBy: 'RAMSIVA',
+            },
+          ],
+        },
+        {
+          tenantId,
+          companyName: 'SELVARAJ EXPORT HOUSE',
+          domesticOverseas: 'DOMESTIC',
+          city: 'COIMBATORE',
+          state: 'TAMIL NADU',
+          country: 'INDIA',
+          pinCode: '641018',
+          address: '18 Avinashi Road, Peelamedu, Coimbatore',
+          website: 'https://selvarajexports.example.com',
+          prospect: 'WARM',
+          salesContact: 'PRIYA SHARMA',
+          createdDate: '2026-11-28',
+          nextFollowupDate: '2026-12-24',
+          leadSource: 'EXHIBITION',
+          cargoType: 'GENERAL CARGO',
+          serviceType: 'SEA LCL',
+          applicableTo: ['Shipper'],
+          status: 'IN PROGRESS',
+          companyProfile: 'Textile and home furnishing exporter.',
+          contacts: [
+            {
+              id: 'lc-2',
+              name: 'SELVARAJ',
+              designation: 'Director',
+              countryCode: '+91',
+              mobile: '9677382919',
+              phone: '0422-2541200',
+              email: 'selvaraj@exports.example.com',
+              teamsId: '',
+              keyPerson: true,
+            },
+          ],
+        },
+      ],
+    });
+  }
+
+  const existingEnquiryCount = await prisma.enquiry.count({ where: { tenantId } });
+  if (existingEnquiryCount === 0) {
+    await prisma.enquiry.create({
+      data: {
+        tenantId,
+        enquiryNo: 'ENQ/26-27/0104',
+        enquiryDate: '2026-12-10',
+        cutoffDate: '2026-12-24',
+        customerType: 'EXISTING COMPANY',
+        company: 'HRLASER ENGINEERING PVT LTD',
+        branch: 'CHENNAI HQ',
+        contactName: 'RAMSIVA',
+        designation: 'Logistics Manager',
+        mobileCountryCode: '+91',
+        mobile: '7358546481',
+        landline: '044-26251122',
+        email: 'ramsiva@hrlaser.example.com',
+        address: 'Plot 42, Ambattur Industrial Estate, Chennai',
+        applicableTo: ['Shipper'],
+        enquiryProspect: 'HOT',
+        salesContact: 'RAMSIVA',
+        status: 'OPEN',
+        shipmentType: 'EXP SEA FCL',
+        placeOfReceipt: 'AMBATTUR, CHENNAI',
+        originPort: 'INMAA (CHENNAI)',
+        destinationPort: 'DEHAM (HAMBURG)',
+        placeOfDelivery: 'HAMBURG WAREHOUSE',
+        portOfDischarge: 'DEHAM',
+        cargoType: 'MACHINERY',
+        dgCargo: false,
+        noOfPackages: 12,
+        packageType: 'WOODEN CRATES',
+        shipmentTerm: 'CIF',
+        wtUnit: 'KGS',
+        netWt: 18500,
+        grossWt: 19400,
+        chargeWt: 19400,
+        invoiceValue: 82000,
+        invoiceCurrency: 'USD',
+        quotationSent: 'YES',
+        financialYear: '2026-27',
+      },
+    });
+  }
+
+  const existingQuotationCount = await prisma.quotation.count({ where: { tenantId } });
+  if (existingQuotationCount === 0) {
+    await prisma.quotation.create({
+      data: {
+        tenantId,
+        quotationNo: 'QTN/26-27/0042',
+        quotationDate: '2026-12-12',
+        quotationRef: 'REF-HRL-40HC',
+        quotationType: 'DETAILED',
+        customerType: 'EXISTING COMPANY',
+        company: 'HRLASER ENGINEERING PVT LTD',
+        branch: 'CHENNAI HQ',
+        contactName: 'RAMSIVA',
+        email: 'ramsiva@hrlaser.example.com',
+        designation: 'Logistics Manager',
+        mobileCountryCode: '+91',
+        mobile: '7358546481',
+        landline: '044-26251122',
+        address: 'Plot 42, Ambattur Industrial Estate, Chennai',
+        applicableTo: ['Shipper'],
+        salesContact: 'RAMSIVA',
+        pricingExecutive: 'DIVYA N',
+        status: 'OPEN',
+        shipmentType: 'EXP SEA FCL',
+        placeOfReceipt: 'CHENNAI',
+        originPort: 'INMAA',
+        destinationPort: 'DEHAM',
+        placeOfDelivery: 'HAMBURG',
+        noOfPackages: 12,
+        packageType: 'WOODEN CRATES',
+        shipmentTerm: 'CIF',
+        cargoType: 'MACHINERY',
+        dgCargo: false,
+        wtUnit: 'KGS',
+        netWeight: 18500,
+        grossWt: 19400,
+        chargeWt: 19400,
+        overseasAgent: 'HAMBURG LOGISTICS GMBH',
+        partyRef: 'PO-2026-88',
+        financialYear: '2026-27',
+        chargeLines: [
+          {
+            id: 'cl-1',
+            chargeDescription: 'OCEAN FREIGHT (40HC)',
+            unit: 'PER CNTR',
+            qty: 1,
+            currency: 'USD',
+            rate: 2450,
+            taxPercent: 0,
+          },
+          {
+            id: 'cl-2',
+            chargeDescription: 'ORIGIN THC & DOCUMENTATION',
+            unit: 'PER SHPT',
+            qty: 1,
+            currency: 'INR',
+            rate: 18500,
+            taxPercent: 18,
+          },
+        ],
+      },
+    });
+  }
+
+  const existingCallCount = await prisma.callActivity.count({ where: { tenantId } });
+  if (existingCallCount === 0) {
+    await prisma.callActivity.createMany({
+      data: [
+        {
+          tenantId,
+          module: 'LEAD COMPANY',
+          name: 'HRLASER ENGINEERING PVT LTD',
+          contactPerson: 'RAMSIVA',
+          mobile: '7358546481',
+          designation: 'Logistics Manager',
+          prospect: 'HOT',
+          city: 'CHENNAI',
+          country: 'INDIA',
+          salesContact: 'RAMSIVA',
+          callDate: '2026-12-05',
+          createdBy: 'RAMSIVA',
+          remarks: 'Confirmed Q1 volume forecast for Hamburg route.',
+          followType: 'INITIAL VISIT',
+          followupDate: '2026-12-22',
+          nextAction: 'SEND REVISED FCL QUOTE',
+          authorizationPerson: 'ADMIN',
+        },
+        {
+          tenantId,
+          module: 'ENQUIRY',
+          name: 'SELVARAJ EXPORT HOUSE',
+          contactPerson: 'SELVARAJ',
+          mobile: '9677382919',
+          designation: 'Director',
+          prospect: 'WARM',
+          city: 'COIMBATORE',
+          country: 'INDIA',
+          salesContact: 'PRIYA SHARMA',
+          callDate: '2026-12-08',
+          createdBy: 'PRIYA SHARMA',
+          remarks: 'Requested LCL consolidation schedule to Rotterdam.',
+          followType: 'PHONE CALL',
+          followupDate: '2026-12-24',
+          nextAction: 'SHARE SAILING SCHEDULE',
+          authorizationPerson: 'PRIYA SHARMA',
+        },
+      ],
+    });
+  }
+
+  const existingContractCount = await prisma.contract.count({ where: { tenantId } });
+  if (existingContractCount === 0) {
+    await prisma.contract.create({
+      data: {
+        tenantId,
+        transactionType: 'SELLING',
+        contractRef: 'CTR/26-27/0011',
+        applicableTo: 'Shipper',
+        internalCompany: 'SJA GLOBAL LOGISTICS PARK PVT LTD',
+        extCompany: 'HRLASER ENGINEERING PVT LTD',
+        shipmentType: 'EXP SEA FCL',
+        fromDate: '2026-04-01',
+        toDate: '2027-03-31',
+        origin: 'INMAA',
+        destination: 'DEHAM',
+        status: 'DRAFT',
+        remarks: 'Annual FCL rate agreement for European ports.',
+        notes: 'Subject to BAF/CAF quarterly review.',
+        rates: [
+          {
+            id: 'cr-1',
+            chargeDescription: 'OCEAN FREIGHT 40HC',
+            unit: 'PER CNTR',
+            rate: 2350,
+            currency: 'USD',
+          },
+          {
+            id: 'cr-2',
+            chargeDescription: 'CUSTOMS CLEARANCE FEE',
+            unit: 'PER SHPT',
+            rate: 6500,
+            currency: 'INR',
+          },
+        ],
+      },
+    });
+  }
+
+  console.info(`Seeded Sales records for tenant ${tenantId}`);
+}
+
 async function main(): Promise<void> {
   const tenantIdsByDomain = await seedTenants();
   await seedUsers(tenantIdsByDomain);
+
+  const defaultTenantId = tenantIdsByDomain.get('localhost');
+  if (defaultTenantId) {
+    await seedSalesData(defaultTenantId);
+  }
 }
 
 main()

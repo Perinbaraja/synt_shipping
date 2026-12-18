@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from '../config/swagger';
+import { adminRouter } from './admin.routes';
 import { authRouter } from './auth.routes';
+import { dashboardRouter } from './dashboard.routes';
 import { publicRouter } from './public.routes';
+import { salesRouter } from './sales.routes';
 
 const router = Router();
 
@@ -34,5 +37,8 @@ router.use(
 
 router.use('/public', publicRouter);
 router.use('/auth', authRouter);
+router.use('/sales', salesRouter);
+router.use('/dashboard', dashboardRouter);
+router.use('/admin', adminRouter);
 
 export { router as apiRouter };

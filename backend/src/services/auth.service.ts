@@ -81,7 +81,8 @@ class AuthService {
   }
 
   async refreshSession(
-    rawRefreshToken: string | undefined
+    rawRefreshToken: string | undefined,
+    rawDomain?: string
   ): Promise<SessionWithRefreshCookie> {
     if (!rawRefreshToken) {
       throw new UnauthorizedError(
@@ -123,6 +124,16 @@ class AuthService {
         'Your account is inactive. Please contact an administrator.',
         'ACCOUNT_INACTIVE'
       );
+    }
+
+    if (rawDomain) {
+      const tenant = await tenantService.getTenantConfigByDomain(rawDomain);
+      if (storedToken.user.tenantId !== tenant.id) {
+        throw new UnauthorizedError(
+          'Session does not belong to this tenant domain',
+          'TENANT_MISMATCH'
+        );
+      }
     }
 
     // Rotate refresh token: revoke the used token and issue a fresh pair.

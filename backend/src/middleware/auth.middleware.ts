@@ -1,6 +1,7 @@
 import { UserRole } from '@prisma/client';
 import { NextFunction, Request, Response } from 'express';
 import { prisma } from '../config/prisma';
+import { tenantService } from '../services/tenant.service';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors';
 import { verifyAccessToken } from '../utils/jwt';
 import { toPublicUser } from '../utils/userMapper';
@@ -43,6 +44,17 @@ export async function authenticate(
         'User account is unavailable or inactive',
         'ACCOUNT_INACTIVE'
       );
+    }
+
+    const headerDomain = req.headers['x-tenant-domain'];
+    if (typeof headerDomain === 'string' && headerDomain.trim()) {
+      const tenant = await tenantService.getTenantConfigByDomain(headerDomain);
+      if (user.tenantId !== tenant.id) {
+        throw new UnauthorizedError(
+          'Session does not belong to this tenant domain',
+          'TENANT_MISMATCH'
+        );
+      }
     }
 
     req.user = toPublicUser(user);
