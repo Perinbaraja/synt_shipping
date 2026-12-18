@@ -129,7 +129,7 @@ export function DataGrid<TData>({
             onChange={(e) => setGlobalFilter(e.target.value)}
             placeholder="Global Filter"
             aria-label="Global Filter"
-            className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1E3A5F] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[var(--skin-banner)] focus:outline-none"
           />
         </div>
       </div>
@@ -141,7 +141,7 @@ export function DataGrid<TData>({
             {table.getHeaderGroups().map((headerGroup) => (
               <tr
                 key={headerGroup.id}
-                className="bg-[#1E3A5F] text-[11px] text-white"
+                className="bg-[var(--skin-banner)] text-[11px] text-white"
               >
                 {headerGroup.headers.map((header) => {
                   const canSort = header.column.getCanSort();
@@ -276,7 +276,7 @@ export function DataGrid<TData>({
                 onClick={() => table.setPageIndex(pageIdx)}
                 className={`min-w-[26px] rounded-lg px-2 py-1 text-[11px] font-bold ${
                   currentPage === pageIdx
-                    ? 'bg-[#1E3A5F] text-white'
+                    ? 'bg-[var(--skin-banner)] text-white'
                     : 'text-slate-600 hover:bg-slate-100'
                 }`}
               >

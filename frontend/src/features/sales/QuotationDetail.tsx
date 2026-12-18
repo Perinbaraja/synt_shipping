@@ -225,6 +225,59 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
     await saveMutation.mutateAsync(payload);
     setTabDirty(tabId, false);
     showToast(`Saved Quotation ${payload.quotationNo}`);
+
+    if (!existing) {
+      reset({
+        customerType: 'EXISTING COMPANY',
+        company: '',
+        branch: 'CHENNAI HQ',
+        contactName: '',
+        email: '',
+        designation: '',
+        mobileCountryCode: '+91',
+        mobile: '',
+        landline: '',
+        address: '',
+        quotationNo: `QTN/26-27/${Math.floor(1000 + Math.random() * 9000)}`,
+        quotationDate: new Date().toISOString().slice(0, 10),
+        quotationRef: '',
+        applicableTo: ['Shipper'],
+        quotationType: 'NORMAL',
+        salesContact: 'RAMSIVA',
+        pricingExecutive: 'DIVYA N',
+        status: 'OPEN',
+        shipmentType: 'EXP SEA FCL',
+        placeOfReceipt: '',
+        originPort: '',
+        destinationPort: '',
+        placeOfDelivery: '',
+        noOfPackages: 0,
+        packageType: 'PALLETS',
+        shipmentTerm: 'FOB',
+        cargoType: 'GENERAL CARGO',
+        dgCargo: false,
+        wtUnit: 'KGS',
+        netWeight: 0,
+        grossWt: 0,
+        chargeWt: 0,
+        overseasAgent: '',
+        partyRef: '',
+      });
+      setChargeLines([
+        {
+          id: `cl-${Date.now()}`,
+          chargeDescription: 'OCEAN FREIGHT',
+          unit: 'PER CNTR',
+          qty: 1,
+          currency: 'USD',
+          rate: 0,
+          taxPercent: 0,
+        },
+      ]);
+      setProgressUpdates([]);
+      setAttachments([]);
+      setActiveSubTab('QUOTATION MAIN');
+    }
   };
 
   return (
@@ -232,7 +285,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
       onSubmit={handleSubmit(onSubmit)}
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
-      <div className="flex items-center justify-between bg-[#1E3A5F] px-4 py-2.5 text-white">
+      <div className="flex items-center justify-between bg-[var(--skin-banner)] px-4 py-2.5 text-white">
         <h2 className="text-xs font-bold tracking-wider">QUOTATION DETAILS</h2>
         <span className="rounded bg-white/15 px-2.5 py-0.5 text-[10px] font-bold">
           {existing ? existing.quotationNo : 'NEW QUOTATION'}
@@ -254,7 +307,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
             onClick={() => setActiveSubTab(tabKey)}
             className={`rounded-t-lg px-4 py-2 text-xs font-bold ${
               activeSubTab === tabKey
-                ? 'bg-white text-[#1E3A5F] shadow-xs'
+                ? 'bg-white text-[var(--skin-banner)] shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -268,7 +321,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
           <>
             {/* Customer Details */}
             <div className="rounded-xl border border-slate-200 p-4">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                 Customer Details
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -381,7 +434,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
 
             {/* Quotation Details */}
             <div className="rounded-xl border border-slate-200 p-4">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                 Quotation Details
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -502,7 +555,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
 
             {/* Shipment Details */}
             <div className="rounded-xl border border-slate-200 p-4">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                 Shipment Details
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -629,7 +682,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                     <button
                       type="button"
                       onClick={() => setQuickAddCargo(true)}
-                      className="rounded-lg bg-[#1E3A5F] px-2 text-white"
+                      className="rounded-lg bg-[var(--skin-banner)] px-2 text-white"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -716,7 +769,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
             {/* Charge / Rate Line Items Grid */}
             <div className="rounded-xl border border-slate-200 p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                   Charge / Rate Line Items
                 </h3>
                 <button
@@ -735,7 +788,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-bold text-white"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--skin-banner)] px-3 py-1.5 text-xs font-bold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   ADD LINE
@@ -745,7 +798,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
               <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="bg-[#1E3A5F] text-[10px] text-white">
+                    <tr className="bg-[var(--skin-banner)] text-[10px] text-white">
                       <th className="px-2.5 py-2">DEL</th>
                       <th className="px-2.5 py-2">CHARGE DESCRIPTION</th>
                       <th className="px-2.5 py-2">UNIT</th>
@@ -887,7 +940,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                     key={cur}
                     className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs"
                   >
-                    <div className="font-bold text-[#1E3A5F]">{cur} SUMMARY</div>
+                    <div className="font-bold text-[var(--skin-banner)]">{cur} SUMMARY</div>
                     <div className="mt-1 flex gap-4 text-slate-600">
                       <span>Subtotal: {t.subtotal.toFixed(2)}</span>
                       <span>Tax: {t.tax.toFixed(2)}</span>
@@ -950,7 +1003,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
         <button
           type="submit"
           disabled={saveMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
         >
           <Save className="h-3.5 w-3.5" />
           {saveMutation.isPending ? 'SAVING...' : 'SAVE'}

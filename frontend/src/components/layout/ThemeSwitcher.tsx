@@ -37,7 +37,7 @@ export const ThemeSwitcher: React.FC = () => {
             onClick={() => setOpen(false)}
           />
           <aside className="relative z-10 flex h-full w-72 flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-gray-200 bg-[#262261] px-4 py-3 text-white">
+            <div className="flex items-center justify-between border-b border-gray-200 bg-[var(--skin-banner)] px-4 py-3 text-white">
               <span className="text-xs font-bold tracking-wider">
                 UI SETTINGS
               </span>
@@ -65,7 +65,7 @@ export const ThemeSwitcher: React.FC = () => {
                       onClick={() => setNavMode(mode)}
                       className={`rounded border px-3 py-2 text-xs font-semibold capitalize transition-colors ${
                         navMode === mode
-                          ? 'border-[#262261] bg-[#262261] text-white'
+                          ? 'border-[var(--skin-banner)] bg-[var(--skin-banner)] text-white'
                           : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                       }`}
                     >
@@ -90,7 +90,7 @@ export const ThemeSwitcher: React.FC = () => {
                         onClick={() => setSkinId(skin.id as ThemeSkinId)}
                         className={`flex w-full items-center justify-between rounded border px-3 py-2 text-xs font-semibold transition-colors ${
                           selected
-                            ? 'border-[#262261] bg-slate-50 text-gray-900'
+                            ? 'border-[var(--skin-banner)] bg-slate-50 text-gray-900'
                             : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                         }`}
                       >
@@ -102,7 +102,7 @@ export const ThemeSwitcher: React.FC = () => {
                           {skin.label}
                         </span>
                         {selected ? (
-                          <Check className="h-4 w-4 text-[#262261]" />
+                          <Check className="h-4 w-4 text-[var(--skin-banner)]" />
                         ) : null}
                       </button>
                     );

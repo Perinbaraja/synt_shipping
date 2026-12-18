@@ -84,7 +84,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
         className={`flex w-full items-center justify-between rounded-lg border bg-white px-2.5 py-1.5 text-left text-xs transition-colors ${
           error
             ? 'border-red-400 focus:border-red-500'
-            : 'border-slate-300 hover:border-slate-400 focus:border-[#1E3A5F]'
+            : 'border-slate-300 hover:border-slate-400 focus:border-[var(--skin-banner)]'
         }`}
       >
         <span
@@ -130,19 +130,19 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1 pl-8 pr-2.5 text-xs focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1 pl-8 pr-2.5 text-xs focus:border-[var(--skin-banner)] focus:bg-white focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={handleSelectAll}
-            className="mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] font-bold text-[#1E3A5F] hover:bg-slate-50"
+            className="mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] font-bold text-[var(--skin-banner)] hover:bg-slate-50"
           >
             <span
               className={`flex h-3.5 w-3.5 items-center justify-center rounded border ${
                 allSelected
-                  ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                  ? 'border-[var(--skin-banner)] bg-[var(--skin-banner)] text-white'
                   : 'border-slate-300 bg-white'
               }`}
             >
@@ -169,7 +169,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                     <span
                       className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
                         checked
-                          ? 'border-[#1E3A5F] bg-[#1E3A5F] text-white'
+                          ? 'border-[var(--skin-banner)] bg-[var(--skin-banner)] text-white'
                           : 'border-slate-300 bg-white'
                       }`}
                     >

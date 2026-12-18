@@ -26,6 +26,14 @@ interface ThemeStoreState {
   getActiveSkin: () => ThemeSkin;
 }
 
+function applySkinCssVars(skin: ThemeSkin): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement.style;
+  root.setProperty('--skin-banner', skin.bannerBg);
+  root.setProperty('--skin-navbar', skin.navbarBg);
+  root.setProperty('--skin-accent', skin.accentBg);
+}
+
 export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   navMode: 'horizontal',
   skinId: 'navy',
@@ -36,7 +44,10 @@ export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   isOverlaySidebarOpen: false,
 
   setNavMode: (navMode) => set({ navMode }),
-  setSkinId: (skinId) => set({ skinId }),
+  setSkinId: (skinId) => {
+    applySkinCssVars(THEME_SKINS[skinId]);
+    set({ skinId });
+  },
   setLanguage: (language) => set({ language }),
   setFinancialYear: (financialYear) => set({ financialYear }),
   setSettingsOpen: (isSettingsOpen) => set({ isSettingsOpen }),

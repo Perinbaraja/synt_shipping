@@ -47,7 +47,7 @@ export const CallActivityReport: React.FC = () => {
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1E3A5F] px-4 py-2.5 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--skin-banner)] px-4 py-2.5 text-white">
         <h2 className="text-xs font-bold tracking-wider">
           CALL ACTIVITY REPORT
         </h2>

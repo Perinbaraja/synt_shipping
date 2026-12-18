@@ -185,6 +185,47 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
     await saveMutation.mutateAsync(payload);
     setTabDirty(tabId, false);
     showToast(`Saved Enquiry ${payload.enquiryNo}`);
+
+    if (!existing) {
+      reset({
+        customerType: 'EXISTING COMPANY',
+        company: '',
+        branch: 'CHENNAI HQ',
+        contactName: '',
+        designation: '',
+        mobileCountryCode: '+91',
+        mobile: '',
+        landline: '',
+        email: '',
+        address: '',
+        enquiryNo: `ENQ/26-27/${Math.floor(1000 + Math.random() * 9000)}`,
+        enquiryDate: new Date().toISOString().slice(0, 10),
+        cutoffDate: '',
+        applicableTo: ['Shipper'],
+        enquiryProspect: 'HOT',
+        salesContact: 'RAMSIVA',
+        status: 'OPEN',
+        shipmentType: 'EXP SEA FCL',
+        placeOfReceipt: '',
+        originPort: '',
+        destinationPort: '',
+        placeOfDelivery: '',
+        cargoType: 'GENERAL CARGO',
+        dgCargo: false,
+        noOfPackages: 0,
+        packageType: 'PALLETS',
+        shipmentTerm: 'FOB',
+        wtUnit: 'KGS',
+        netWt: 0,
+        grossWt: 0,
+        chargeWt: 0,
+        invoiceValue: 0,
+        invoiceCurrency: 'USD',
+      });
+      setProgressUpdates([]);
+      setAttachments([]);
+      setActiveSubTab('ENQUIRY MAIN');
+    }
   };
 
   return (
@@ -192,7 +233,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
       onSubmit={handleSubmit(onSubmit)}
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
-      <div className="flex items-center justify-between bg-[#1E3A5F] px-4 py-2.5 text-white">
+      <div className="flex items-center justify-between bg-[var(--skin-banner)] px-4 py-2.5 text-white">
         <h2 className="text-xs font-bold tracking-wider">ENQUIRY DETAILS</h2>
         <span className="rounded bg-white/15 px-2.5 py-0.5 text-[10px] font-bold">
           {existing ? existing.enquiryNo : 'NEW ENQUIRY'}
@@ -209,7 +250,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
             onClick={() => setActiveSubTab(tabKey)}
             className={`rounded-t-lg px-4 py-2 text-xs font-bold ${
               activeSubTab === tabKey
-                ? 'bg-white text-[#1E3A5F] shadow-xs'
+                ? 'bg-white text-[var(--skin-banner)] shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -223,7 +264,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
           <>
             {/* Card 1: Company Details */}
             <div className="rounded-xl border border-slate-200 p-4">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                 Company Details
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -260,7 +301,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
                     <button
                       type="button"
                       onClick={() => setQuickAdd('company')}
-                      className="rounded-lg bg-[#1E3A5F] px-2 text-white"
+                      className="rounded-lg bg-[var(--skin-banner)] px-2 text-white"
                       title="Quick Add Company"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -363,7 +404,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
 
             {/* Card 2: Enquiry Details */}
             <div className="rounded-xl border border-slate-200 p-4">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                 Enquiry Details
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -461,7 +502,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
 
             {/* Card 3: Shipment Details */}
             <div className="rounded-xl border border-slate-200 p-4">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                 Shipment Details
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -538,7 +579,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
                     <button
                       type="button"
                       onClick={() => setQuickAdd('cargo')}
-                      className="rounded-lg bg-[#1E3A5F] px-2 text-white"
+                      className="rounded-lg bg-[var(--skin-banner)] px-2 text-white"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -708,7 +749,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
         <button
           type="submit"
           disabled={saveMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
         >
           <Save className="h-3.5 w-3.5" />
           {saveMutation.isPending ? 'SAVING...' : 'SAVE'}

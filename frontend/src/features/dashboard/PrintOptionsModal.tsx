@@ -22,7 +22,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-sm rounded-lg bg-white shadow-2xl">
-        <div className="flex items-center justify-between rounded-t-lg bg-[#262261] px-4 py-3 text-white">
+        <div className="flex items-center justify-between rounded-t-lg bg-[var(--skin-banner)] px-4 py-3 text-white">
           <div className="flex items-center gap-2 text-xs font-bold">
             <Printer className="h-4 w-4" />
             <span>PRINT OPTIONS</span>
@@ -59,7 +59,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                   value={opt}
                   checked={currency === opt}
                   onChange={() => setCurrency(opt)}
-                  className="h-3.5 w-3.5 text-[#262261]"
+                  className="h-3.5 w-3.5 text-[var(--skin-banner)]"
                 />
                 <span>{opt}</span>
               </label>
@@ -88,7 +88,7 @@ export const PrintOptionsModal: React.FC<PrintOptionsModalProps> = ({
                 `Prepared ${currency} quotation preview for ${quotationNo ?? 'selected record'}.`
               )
             }
-            className="rounded bg-[#262261] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+            className="rounded bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90"
           >
             PREVIEW
           </button>

@@ -174,6 +174,42 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
     await saveLeadMutation.mutateAsync(payload);
     setTabDirty(tabId, false);
     showToast(`Saved Lead Company: ${payload.companyName}`);
+
+    if (!existingLead) {
+      reset({
+        companyName: '',
+        cargoType: 'GENERAL CARGO',
+        serviceType: 'SEA FCL',
+        website: '',
+        leadSource: 'COLD CALL',
+        prospect: 'HOT',
+        applicableTo: ['Shipper'],
+        salesContact: 'RAMSIVA',
+        status: 'OPEN',
+        companyProfile: '',
+        address: '',
+        city: '',
+        state: '',
+        country: 'INDIA',
+        pinCode: '',
+      });
+      setContacts([
+        {
+          id: `lc-${Date.now()}`,
+          name: '',
+          designation: '',
+          countryCode: '+91',
+          mobile: '',
+          phone: '',
+          email: '',
+          teamsId: '',
+          keyPerson: true,
+        },
+      ]);
+      setProgressUpdates([]);
+      setAttachments([]);
+      setActiveSubTab('MAIN');
+    }
   };
 
   const addContactRow = (): void => {
@@ -208,7 +244,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
       onSubmit={handleSubmit(onSubmit)}
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
-      <div className="flex items-center justify-between bg-[#1E3A5F] px-4 py-2.5 text-white">
+      <div className="flex items-center justify-between bg-[var(--skin-banner)] px-4 py-2.5 text-white">
         <h2 className="text-xs font-bold tracking-wider">
           LEADCOMPANY DETAILS
         </h2>
@@ -253,7 +289,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
             <button
               type="button"
               onClick={() => setQuickAdd('cargo')}
-              className="rounded-lg bg-[#1E3A5F] px-2 text-white hover:opacity-90"
+              className="rounded-lg bg-[var(--skin-banner)] px-2 text-white hover:opacity-90"
               title="Add Cargo Type"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -312,7 +348,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
             <button
               type="button"
               onClick={() => setQuickAdd('source')}
-              className="rounded-lg bg-[#1E3A5F] px-2 text-white hover:opacity-90"
+              className="rounded-lg bg-[var(--skin-banner)] px-2 text-white hover:opacity-90"
               title="Add Lead Source"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -404,7 +440,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
             onClick={() => setActiveSubTab(tabKey)}
             className={`rounded-t-lg px-4 py-2 text-xs font-bold transition-colors ${
               activeSubTab === tabKey
-                ? 'bg-white text-[#1E3A5F] shadow-xs'
+                ? 'bg-white text-[var(--skin-banner)] shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -418,7 +454,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
           <div className="space-y-5">
             {/* Address Details */}
             <div className="rounded-xl border border-slate-200 p-4">
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                 Address Details
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -483,13 +519,13 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
             {/* Inline Editable Contact Grid */}
             <div className="rounded-xl border border-slate-200 p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E3A5F]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--skin-banner)]">
                   Contact Persons
                 </h3>
                 <button
                   type="button"
                   onClick={addContactRow}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--skin-banner)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   ADD
@@ -499,7 +535,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
               <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="bg-[#1E3A5F] text-[10px] text-white">
+                    <tr className="bg-[var(--skin-banner)] text-[10px] text-white">
                       <th className="px-2.5 py-2">DELETE</th>
                       <th className="px-2.5 py-2">NAME</th>
                       <th className="px-2.5 py-2">DESIGNATION</th>
@@ -680,7 +716,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
         <button
           type="submit"
           disabled={saveLeadMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
         >
           <Save className="h-3.5 w-3.5" />
           {saveLeadMutation.isPending ? 'SAVING...' : 'SAVE'}

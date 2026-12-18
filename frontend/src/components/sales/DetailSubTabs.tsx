@@ -112,7 +112,7 @@ export const ProgressUpdatesPanel: React.FC<ProgressUpdatesPanelProps> = ({
         <div className="flex items-end">
           <button
             type="submit"
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
             ADD FOLLOW-UP
@@ -135,7 +135,7 @@ export const ProgressUpdatesPanel: React.FC<ProgressUpdatesPanelProps> = ({
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="bg-[#1E3A5F] text-[11px] text-white">
+            <tr className="bg-[var(--skin-banner)] text-[11px] text-white">
               <th className="px-3 py-2 font-bold">DATE</th>
               <th className="px-3 py-2 font-bold">CALL TYPE</th>
               <th className="px-3 py-2 font-bold">REMARKS</th>
@@ -204,7 +204,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
         <button
           type="button"
           onClick={() => setIsUploadOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
         >
           <Plus className="h-3.5 w-3.5" />
           UPLOAD ATTACHMENT
@@ -223,7 +223,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="bg-[#1E3A5F] text-[11px] text-white">
+            <tr className="bg-[var(--skin-banner)] text-[11px] text-white">
               <th className="px-3 py-2 font-bold">FILE NAME</th>
               <th className="px-3 py-2 font-bold">SIZE</th>
               <th className="px-3 py-2 font-bold">UPLOADED AT</th>
@@ -281,7 +281,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
       {isUploadOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between rounded-t-2xl bg-[#1E3A5F] px-5 py-3 text-white">
+            <div className="flex items-center justify-between rounded-t-2xl bg-[var(--skin-banner)] px-5 py-3 text-white">
               <span className="text-xs font-bold">UPLOAD ATTACHMENTS</span>
               <button
                 type="button"
@@ -302,9 +302,9 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
                     showToast('Attachment(s) added.');
                   }
                 }}
-                className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-[#1E3A5F]"
+                className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-[var(--skin-banner)]"
               >
-                <FileUp className="h-8 w-8 text-[#1E3A5F]" />
+                <FileUp className="h-8 w-8 text-[var(--skin-banner)]" />
                 <span className="mt-2 text-xs font-bold text-slate-700">
                   Drag &amp; drop files here or click to browse
                 </span>
@@ -369,7 +369,7 @@ export const HistoryAuditPanel: React.FC<{ entries: HistoryAuditEntry[] }> = ({
   <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
     <table className="w-full border-collapse text-left text-xs">
       <thead>
-        <tr className="bg-[#1E3A5F] text-[11px] text-white">
+        <tr className="bg-[var(--skin-banner)] text-[11px] text-white">
           <th className="px-3 py-2 font-bold">FIELD</th>
           <th className="px-3 py-2 font-bold">OLD VALUE</th>
           <th className="px-3 py-2 font-bold">NEW VALUE</th>
@@ -424,7 +424,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
       <div className="w-full max-w-sm rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between rounded-t-2xl bg-[#1E3A5F] px-4 py-3 text-white">
+        <div className="flex items-center justify-between rounded-t-2xl bg-[var(--skin-banner)] px-4 py-3 text-white">
           <span className="text-xs font-bold">{title}</span>
           <button
             type="button"
@@ -450,7 +450,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             value={val}
             onChange={(e) => setVal(e.target.value)}
             placeholder={placeholder}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-[#1E3A5F] focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-[var(--skin-banner)] focus:outline-none"
           />
           <div className="flex justify-end gap-2">
             <button
@@ -462,7 +462,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-bold text-white"
+              className="rounded-lg bg-[var(--skin-banner)] px-3.5 py-1.5 text-xs font-bold text-white"
             >
               Add
             </button>

@@ -156,7 +156,7 @@ export const LeadCompanyList: React.FC = () => {
                 params: { id: row.original.id },
               })
             }
-            className="rounded bg-[#1E3A5F] px-2.5 py-1 text-[10px] font-bold text-white hover:opacity-90"
+            className="rounded bg-[var(--skin-banner)] px-2.5 py-1 text-[10px] font-bold text-white hover:opacity-90"
           >
             VIEW
           </button>
@@ -169,7 +169,7 @@ export const LeadCompanyList: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1E3A5F] px-4 py-2.5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--skin-banner)] px-4 py-2.5 text-white">
           <h2 className="text-xs font-bold tracking-wider">
             LEADCOMPANY LISTING
           </h2>
@@ -410,7 +410,7 @@ export const LeadCompanyList: React.FC = () => {
           <button
             type="button"
             onClick={() => setBulkUploadOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
           >
             <FileUp className="h-3.5 w-3.5" />
             EXCEL BULK UPLOAD
@@ -438,7 +438,7 @@ export const LeadCompanyList: React.FC = () => {
               onClick={() =>
                 showToast(`Generated ${reportTemplate} report preview.`, 'info')
               }
-              className="rounded-lg bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
+              className="rounded-lg bg-[var(--skin-banner)] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
             >
               CUSTOMIZED REPORT
             </button>
@@ -449,7 +449,7 @@ export const LeadCompanyList: React.FC = () => {
       {bulkUploadOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between rounded-t-2xl bg-[#1E3A5F] px-5 py-3 text-white">
+            <div className="flex items-center justify-between rounded-t-2xl bg-[var(--skin-banner)] px-5 py-3 text-white">
               <span className="text-xs font-bold">
                 LEAD COMPANY EXCEL BULK UPLOAD
               </span>
@@ -462,8 +462,8 @@ export const LeadCompanyList: React.FC = () => {
               </button>
             </div>
             <div className="p-5">
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-[#1E3A5F]">
-                <FileUp className="h-8 w-8 text-[#1E3A5F]" />
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-[var(--skin-banner)]">
+                <FileUp className="h-8 w-8 text-[var(--skin-banner)]" />
                 <span className="mt-2 text-xs font-bold text-slate-700">
                   Drag &amp; drop Excel (.xlsx / .csv) file here
                 </span>

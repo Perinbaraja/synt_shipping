@@ -114,6 +114,25 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
     await saveMutation.mutateAsync(payload);
     setTabDirty(tabId, false);
     showToast(`Saved Contract ${payload.contractRef}`);
+
+    if (!existing) {
+      reset({
+        transactionType: 'SELLING',
+        contractRef: `CTR/26-27/${Math.floor(1000 + Math.random() * 9000)}`,
+        applicableTo: 'Shipper',
+        internalCompany: 'SJA GLOBAL LOGISTICS PARK PVT LTD',
+        extCompany: '',
+        shipmentType: 'EXP SEA FCL',
+        fromDate: new Date().toISOString().slice(0, 10),
+        toDate: new Date().toISOString().slice(0, 10),
+        status: 'DRAFT',
+        remarks: '',
+        notes: '',
+      });
+      setRates([]);
+      setAttachments([]);
+      setActiveSubTab('CONTRACT RATES');
+    }
   };
 
   const handleAddRate = (e: React.FormEvent): void => {
@@ -144,7 +163,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
       onSubmit={handleSubmit(onSubmit)}
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
-      <div className="flex items-center justify-between bg-[#1E3A5F] px-4 py-2.5 text-white">
+      <div className="flex items-center justify-between bg-[var(--skin-banner)] px-4 py-2.5 text-white">
         <h2 className="text-xs font-bold tracking-wider">CONTRACT</h2>
         <span className="rounded bg-white/15 px-2.5 py-0.5 text-[10px] font-bold">
           {existing ? existing.contractRef : 'NEW CONTRACT'}
@@ -307,7 +326,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
               onClick={() => setActiveSubTab(tabKey)}
               className={`rounded-t-lg px-4 py-2 text-xs font-bold ${
                 activeSubTab === tabKey
-                  ? 'bg-white text-[#1E3A5F] shadow-xs'
+                  ? 'bg-white text-[var(--skin-banner)] shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -321,13 +340,13 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
         {activeSubTab === 'CONTRACT RATES' ? (
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <h3 className="text-xs font-bold uppercase text-[#1E3A5F]">
+              <h3 className="text-xs font-bold uppercase text-[var(--skin-banner)]">
                 Contract Tariff Rates
               </h3>
               <button
                 type="button"
                 onClick={() => setRateModalOpen(true)}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#1E3A5F] px-3 py-1.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--skin-banner)] px-3 py-1.5 text-xs font-bold text-white"
               >
                 <Plus className="h-3.5 w-3.5" />
                 ADD
@@ -337,7 +356,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="bg-[#1E3A5F] text-[11px] text-white">
+                  <tr className="bg-[var(--skin-banner)] text-[11px] text-white">
                     <th className="px-3 py-2">SL NO</th>
                     <th className="px-3 py-2">CHARGE DESCRIPTION</th>
                     <th className="px-3 py-2">UNIT</th>
@@ -378,7 +397,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
                                 'info'
                               )
                             }
-                            className="rounded bg-[#1E3A5F] px-2.5 py-1 text-[10px] font-bold text-white"
+                            className="rounded bg-[var(--skin-banner)] px-2.5 py-1 text-[10px] font-bold text-white"
                           >
                             VIEW
                           </button>
@@ -433,7 +452,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
         <button
           type="submit"
           disabled={saveMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E3A5F] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
         >
           <Save className="h-3.5 w-3.5" />
           {saveMutation.isPending ? 'SAVING...' : 'SAVE'}
@@ -443,7 +462,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
       {rateModalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between rounded-t-2xl bg-[#1E3A5F] px-4 py-3 text-white">
+            <div className="flex items-center justify-between rounded-t-2xl bg-[var(--skin-banner)] px-4 py-3 text-white">
               <span className="text-xs font-bold">ADD CONTRACT RATE</span>
               <button
                 type="button"
@@ -524,7 +543,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
                 <button
                   type="button"
                   onClick={handleAddRate}
-                  className="rounded-lg bg-[#1E3A5F] px-4 py-1.5 text-xs font-bold text-white"
+                  className="rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white"
                 >
                   Add Rate
                 </button>

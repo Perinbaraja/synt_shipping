@@ -113,7 +113,7 @@ export const QuickSearchModal: React.FC = () => {
       {isOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-lg bg-white shadow-2xl">
-            <div className="flex items-center justify-between rounded-t-lg bg-[#262261] px-5 py-3 text-white">
+            <div className="flex items-center justify-between rounded-t-lg bg-[var(--skin-banner)] px-5 py-3 text-white">
               <div className="flex items-center gap-2 text-sm font-bold">
                 <Zap className="h-4 w-4 text-amber-300" />
                 <span>GLOBAL QUICK SEARCH (Ctrl + K)</span>
@@ -190,7 +190,7 @@ export const QuickSearchModal: React.FC = () => {
               <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="submit"
-                  className="rounded bg-[#262261] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                  className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
                 >
                   GO (OPEN SCREEN)
                 </button>

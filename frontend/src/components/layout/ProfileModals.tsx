@@ -81,7 +81,7 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-2xl rounded-lg bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-gray-200 bg-[#262261] px-5 py-3 text-white rounded-t-lg">
+        <div className="flex items-center justify-between border-b border-gray-200 bg-[var(--skin-banner)] px-5 py-3 text-white rounded-t-lg">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <UserIcon className="h-4 w-4" />
             <span>MY PROFILE</span>
@@ -244,7 +244,7 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
                     setOtpInput('');
                     setIsOtpOpen(true);
                   }}
-                  className="rounded bg-[#262261] px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
+                  className="rounded bg-[var(--skin-banner)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
                 >
                   {mobileVerified ? 'Verified ✓' : 'Verify OTP'}
                 </button>
@@ -257,7 +257,7 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            className="rounded bg-[#262261] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+            className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
           >
             SAVE [Alt+S]
           </button>
@@ -303,7 +303,7 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
                       setIsOtpOpen(false);
                     }
                   }}
-                  className="rounded bg-[#262261] px-3 py-1.5 text-xs font-semibold text-white"
+                  className="rounded bg-[var(--skin-banner)] px-3 py-1.5 text-xs font-semibold text-white"
                 >
                   Verify
                 </button>
@@ -322,7 +322,7 @@ export const TasksModal: React.FC<ModalBaseProps> = ({ isOpen, onClose }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-lg rounded-lg bg-white shadow-2xl">
-        <div className="flex items-center justify-between rounded-t-lg bg-[#262261] px-5 py-3 text-white">
+        <div className="flex items-center justify-between rounded-t-lg bg-[var(--skin-banner)] px-5 py-3 text-white">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <ClipboardList className="h-4 w-4" />
             <span>MY TASKS</span>
@@ -427,7 +427,7 @@ export const ChangePasswordModal: React.FC<ModalBaseProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-lg bg-white shadow-2xl">
-        <div className="flex items-center justify-between rounded-t-lg bg-[#262261] px-5 py-3 text-white">
+        <div className="flex items-center justify-between rounded-t-lg bg-[var(--skin-banner)] px-5 py-3 text-white">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <KeyRound className="h-4 w-4" />
             <span>CHANGE PASSWORD</span>
@@ -528,7 +528,7 @@ export const ChangePasswordModal: React.FC<ModalBaseProps> = ({
             </button>
             <button
               type="submit"
-              className="rounded bg-[#262261] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
             >
               UPDATE PASSWORD
             </button>

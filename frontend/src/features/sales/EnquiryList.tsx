@@ -100,7 +100,7 @@ export const EnquiryList: React.FC = () => {
                 params: { id: row.original.id },
               })
             }
-            className="rounded bg-[#1E3A5F] px-2.5 py-1 text-[10px] font-bold text-white hover:opacity-90"
+            className="rounded bg-[var(--skin-banner)] px-2.5 py-1 text-[10px] font-bold text-white hover:opacity-90"
           >
             VIEW
           </button>
@@ -112,7 +112,7 @@ export const EnquiryList: React.FC = () => {
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#1E3A5F] px-4 py-2.5 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--skin-banner)] px-4 py-2.5 text-white">
         <h2 className="text-xs font-bold tracking-wider">ENQUIRY LISTING</h2>
         <div className="flex items-center gap-2">
           <button
@@ -347,7 +347,7 @@ export const EnquiryList: React.FC = () => {
           onClick={() =>
             showToast(`Generated ${reportTemplate} Enquiry report.`, 'info')
           }
-          className="rounded-lg bg-[#1E3A5F] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
+          className="rounded-lg bg-[var(--skin-banner)] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
         >
           CUSTOMIZED REPORT
         </button>
