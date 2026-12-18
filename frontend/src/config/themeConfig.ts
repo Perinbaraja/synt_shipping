@@ -1,6 +1,14 @@
 export type NavMode = 'horizontal' | 'overlay';
 
-export type ThemeSkinId = 'navy' | 'black' | 'blue' | 'orange' | 'pink';
+export type ThemeSkinId =
+  | 'navy'
+  | 'blue'
+  | 'emerald'
+  | 'teal'
+  | 'violet'
+  | 'orange'
+  | 'pink'
+  | 'black';
 
 export interface ThemeSkin {
   id: ThemeSkinId;
@@ -16,27 +24,17 @@ export interface ThemeSkin {
 export const THEME_SKINS: Record<ThemeSkinId, ThemeSkin> = {
   navy: {
     id: 'navy',
-    label: 'Indigo Slate',
-    swatch: '#312e81',
+    label: 'Royal Indigo',
+    swatch: '#4f46e5',
     bannerBg: '#1e1b4b',
     navbarBg: '#312e81',
-    tableHeaderBg: '#f8fafc',
+    tableHeaderBg: '#eef2ff',
     tabBarBg: '#f1f5f9',
     accentBg: '#4f46e5',
   },
-  black: {
-    id: 'black',
-    label: 'Carbon Dark',
-    swatch: '#0f172a',
-    bannerBg: '#0f172a',
-    navbarBg: '#1e293b',
-    tableHeaderBg: '#f8fafc',
-    tabBarBg: '#f1f5f9',
-    accentBg: '#334155',
-  },
   blue: {
     id: 'blue',
-    label: 'Ocean Blue',
+    label: 'Oceanic Blue',
     swatch: '#0284c7',
     bannerBg: '#0c4a6e',
     navbarBg: '#0369a1',
@@ -44,9 +42,39 @@ export const THEME_SKINS: Record<ThemeSkinId, ThemeSkin> = {
     tabBarBg: '#f1f5f9',
     accentBg: '#0284c7',
   },
+  emerald: {
+    id: 'emerald',
+    label: 'Emerald Forest',
+    swatch: '#059669',
+    bannerBg: '#064e3b',
+    navbarBg: '#047857',
+    tableHeaderBg: '#ecfdf5',
+    tabBarBg: '#f1f5f9',
+    accentBg: '#059669',
+  },
+  teal: {
+    id: 'teal',
+    label: 'Arctic Teal',
+    swatch: '#0d9488',
+    bannerBg: '#134e4a',
+    navbarBg: '#0f766e',
+    tableHeaderBg: '#f0fdfa',
+    tabBarBg: '#f1f5f9',
+    accentBg: '#0d9488',
+  },
+  violet: {
+    id: 'violet',
+    label: 'Royal Violet',
+    swatch: '#7c3aed',
+    bannerBg: '#4c1d95',
+    navbarBg: '#6d28d9',
+    tableHeaderBg: '#f5f3ff',
+    tabBarBg: '#f1f5f9',
+    accentBg: '#7c3aed',
+  },
   orange: {
     id: 'orange',
-    label: 'Warm Amber',
+    label: 'Sunset Copper',
     swatch: '#ea580c',
     bannerBg: '#7c2d12',
     navbarBg: '#c2410c',
@@ -56,13 +84,23 @@ export const THEME_SKINS: Record<ThemeSkinId, ThemeSkin> = {
   },
   pink: {
     id: 'pink',
-    label: 'Modern Rose',
+    label: 'Crimson Rose',
     swatch: '#e11d48',
     bannerBg: '#881337',
     navbarBg: '#be123c',
     tableHeaderBg: '#fff1f2',
     tabBarBg: '#f1f5f9',
     accentBg: '#e11d48',
+  },
+  black: {
+    id: 'black',
+    label: 'Midnight Slate',
+    swatch: '#334155',
+    bannerBg: '#0f172a',
+    navbarBg: '#1e293b',
+    tableHeaderBg: '#f8fafc',
+    tabBarBg: '#f1f5f9',
+    accentBg: '#334155',
   },
 };
 

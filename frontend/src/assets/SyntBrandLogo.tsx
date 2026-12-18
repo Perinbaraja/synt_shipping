@@ -155,7 +155,7 @@ export const SyntBrandLogo: React.FC<SyntBrandLogoProps> = ({
             src={tenant?.logoUrl ?? ''}
             alt={brandName}
             onError={() => setImageError(true)}
-            className="relative max-h-28 max-w-[240px] object-contain drop-shadow-md"
+            className="relative h-24 w-auto max-w-[240px] object-contain drop-shadow-md"
           />
         ) : (
           <DefaultBrandIcon />

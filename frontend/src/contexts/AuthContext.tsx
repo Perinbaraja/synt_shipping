@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useTenant } from '../hooks/useTenant';
 import { queryClient } from '../lib/queryClient';
 import { registerSessionExpiredHandler } from '../services/apiClient';
 import { authService } from '../services/authService';
@@ -6,11 +7,12 @@ import { useAuthStore } from '../stores/authStore';
 
 /**
  * Bootstraps initial session restoration via the HttpOnly refresh cookie
- * and keeps Zustand auth state synced when tokens expire.
+ * and enforces that the authenticated user belongs to the active tenant.
  */
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const { tenant } = useTenant();
   const setSession = useAuthStore((state) => state.setSession);
   const clearSession = useAuthStore((state) => state.clearSession);
   const setInitializing = useAuthStore((state) => state.setInitializing);
@@ -23,13 +25,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [clearSession]);
 
   useEffect(() => {
+    if (!tenant) {
+      return;
+    }
+
     let isMounted = true;
 
     const restoreSession = async (): Promise<void> => {
       try {
         const session = await authService.refresh();
         if (isMounted) {
-          setSession(session.user, session.accessToken);
+          if (session.user.tenantId !== tenant.id) {
+            await authService.logout();
+            clearSession();
+          } else {
+            setSession(session.user, session.accessToken);
+          }
         }
       } catch {
         if (isMounted) {
@@ -47,7 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return () => {
       isMounted = false;
     };
-  }, [setSession, clearSession, setInitializing]);
+  }, [tenant, setSession, clearSession, setInitializing]);
 
   return <>{children}</>;
 };

@@ -56,8 +56,10 @@ export class AuthController {
       const rawRefreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME] as
         | string
         | undefined;
-      const { session, refreshToken } =
-        await authService.refreshSession(rawRefreshToken);
+      const { session, refreshToken } = await authService.refreshSession(
+        rawRefreshToken,
+        extractTenantDomain(req)
+      );
 
       setRefreshTokenCookie(res, refreshToken);
 

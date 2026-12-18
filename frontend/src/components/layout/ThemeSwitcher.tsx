@@ -88,17 +88,27 @@ export const ThemeSwitcher: React.FC = () => {
                         key={skin.id}
                         type="button"
                         onClick={() => setSkinId(skin.id as ThemeSkinId)}
-                        className={`flex w-full items-center justify-between rounded border px-3 py-2 text-xs font-semibold transition-colors ${
+                        className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                           selected
                             ? 'border-[var(--skin-banner)] bg-slate-50 text-gray-900'
                             : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                         }`}
                       >
                         <span className="flex items-center gap-2.5">
-                          <span
-                            className="h-4 w-4 rounded-full border border-black/10"
-                            style={{ backgroundColor: skin.swatch }}
-                          />
+                          <span className="flex items-center -space-x-1">
+                            <span
+                              className="h-4 w-4 rounded-full border border-white shadow-xs"
+                              style={{ backgroundColor: skin.bannerBg }}
+                            />
+                            <span
+                              className="h-4 w-4 rounded-full border border-white shadow-xs"
+                              style={{ backgroundColor: skin.navbarBg }}
+                            />
+                            <span
+                              className="h-4 w-4 rounded-full border border-white shadow-xs"
+                              style={{ backgroundColor: skin.accentBg }}
+                            />
+                          </span>
                           {skin.label}
                         </span>
                         {selected ? (
