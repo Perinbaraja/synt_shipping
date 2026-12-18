@@ -33,7 +33,7 @@ export const WorkspaceTabs: React.FC = () => {
         style={{ backgroundColor: skin.tabBarBg }}
         className="flex items-center justify-between border-b border-slate-200 px-4 py-1.5 sm:px-6"
       >
-        <div className="flex flex-1 items-center gap-1.5 overflow-x-auto">
+        <div className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto">
           {tabs.map((tab) => {
             const isActive = tab.id === activeTabId;
             const isHome = tab.id === 'dashboard';

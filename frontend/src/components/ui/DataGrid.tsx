@@ -50,6 +50,7 @@ export function DataGrid<TData>({
   const showToast = useToastStore((s) => s.showToast);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
 
   const table = useReactTable({
     data,
@@ -108,17 +109,17 @@ export function DataGrid<TData>({
       ) : null}
 
       {/* Top Toolbar */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={handleExportExcel}
-          className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
         >
           <FileSpreadsheet className="h-3.5 w-3.5" />
           <span>EXCEL</span>
         </button>
 
-        <div className="relative w-full sm:w-64">
+        <div className="relative min-w-0 flex-1 sm:max-w-xs">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
@@ -134,8 +135,125 @@ export function DataGrid<TData>({
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      {/* Mobile Card List (< 640px) */}
+      <div className="space-y-2.5 sm:hidden">
+        {isLoading ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-500">
+            Loading records...
+          </div>
+        ) : isError ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-center text-xs text-red-600">
+            {errorMessage}
+          </div>
+        ) : table.getRowModel().rows.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-400">
+            {emptyMessage}
+          </div>
+        ) : (
+          table.getRowModel().rows.map((row) => {
+            const cells = row.getVisibleCells();
+            const actionCells = cells.filter(
+              (c) =>
+                c.column.columnDef.header === 'VIEW' ||
+                c.column.columnDef.header === 'DELETE'
+            );
+            const dataCells = cells.filter(
+              (c) =>
+                c.column.columnDef.header !== 'VIEW' &&
+                c.column.columnDef.header !== 'DELETE'
+            );
+
+            const primaryCell = dataCells[0];
+            const restCells = dataCells.slice(1);
+            const isExpanded = Boolean(expandedCards[row.id]);
+            const visibleDetailCells = isExpanded
+              ? restCells
+              : restCells.slice(0, 4);
+
+            return (
+              <div
+                key={row.id}
+                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
+              >
+                {/* Card Header: Full-width Title + Top-Right Action */}
+                <div className="flex items-start justify-between gap-2.5 border-b border-slate-100 px-3.5 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    {primaryCell ? (
+                      <>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {typeof primaryCell.column.columnDef.header === 'string'
+                            ? primaryCell.column.columnDef.header
+                            : primaryCell.column.id}
+                        </div>
+                        <div className="mt-0.5 text-xs font-bold leading-snug text-slate-900">
+                          {flexRender(
+                            primaryCell.column.columnDef.cell,
+                            primaryCell.getContext()
+                          )}
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+
+                  {actionCells.length > 0 ? (
+                    <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+                      {actionCells.map((cell) => (
+                        <div key={cell.id}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Metadata Grid */}
+                {visibleDetailCells.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-2 bg-slate-50/60 px-3.5 py-2.5 text-[11px]">
+                    {visibleDetailCells.map((cell) => (
+                      <div key={cell.id} className="min-w-0">
+                        <div className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                          {typeof cell.column.columnDef.header === 'string'
+                            ? cell.column.columnDef.header
+                            : cell.column.id}
+                        </div>
+                        <div className="truncate font-medium text-slate-700">
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {restCells.length > 4 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedCards((prev) => ({
+                        ...prev,
+                        [row.id]: !prev[row.id],
+                      }))
+                    }
+                    className="w-full border-t border-slate-100 bg-white py-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                  >
+                    {isExpanded
+                      ? 'Show Less'
+                      : `Show All (${restCells.length - 4} more)`}
+                  </button>
+                ) : null}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Tablet & Desktop Table (>= 640px) */}
+      <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white sm:block">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
