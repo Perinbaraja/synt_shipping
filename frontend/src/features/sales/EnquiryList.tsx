@@ -2,6 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { FileSpreadsheet, Plus, RotateCcw, Search } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import {
+  CustomizedReportModal,
+  ReportColumnOption,
+} from '../../components/ui/CustomizedReportModal';
 import { DataGrid } from '../../components/ui/DataGrid';
 import { MultiSelectDropdown } from '../../components/ui/MultiSelectDropdown';
 import { FINANCIAL_YEARS } from '../../config/themeConfig';
@@ -30,6 +34,29 @@ export const EnquiryList: React.FC = () => {
   const [orderByDir, setOrderByDir] = useState<'ASC' | 'DSC'>('DSC');
   const [reportTemplate, setReportTemplate] = useState('STANDARD');
   const [appliedFilters, setAppliedFilters] = useState<EnquiryFilterParams>({});
+  const [customReportOpen, setCustomReportOpen] = useState(false);
+
+  const reportColumns = useMemo<ReportColumnOption<EnquiryRecord>[]>(
+    () => [
+      { key: 'enquiryNo', label: 'ENQUIRY NO', getValue: (r) => r.enquiryNo, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'enquiryDate', label: 'ENQUIRY DATE', getValue: (r) => r.enquiryDate, presets: ['STANDARD'] },
+      { key: 'cutoffDate', label: 'CUT-OFF DATE', getValue: (r) => r.cutoffDate },
+      { key: 'company', label: 'COMPANY', getValue: (r) => r.company, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'contactName', label: 'CONTACT NAME', getValue: (r) => r.contactName, presets: ['STANDARD'] },
+      { key: 'shipmentType', label: 'SHIPMENT TYPE', getValue: (r) => r.shipmentType, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'originPort', label: 'ORIGIN PORT', getValue: (r) => r.originPort, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'destinationPort', label: 'DESTINATION PORT', getValue: (r) => r.destinationPort, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'placeOfReceipt', label: 'PLACE OF RECEIPT', getValue: (r) => r.placeOfReceipt },
+      { key: 'portOfDischarge', label: 'PORT OF DISCHARGE', getValue: (r) => r.portOfDischarge },
+      { key: 'enquiryProspect', label: 'PROSPECT', getValue: (r) => r.enquiryProspect, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'quotationSent', label: 'QUOTATION SENT', getValue: (r) => r.quotationSent, presets: ['STANDARD'] },
+      { key: 'salesContact', label: 'SALES CONTACT', getValue: (r) => r.salesContact },
+      { key: 'status', label: 'STATUS', getValue: (r) => r.status, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'grossWt', label: 'GROSS WT', getValue: (r) => `${r.grossWt} ${r.wtUnit}` },
+      { key: 'invoiceValue', label: 'INVOICE VALUE', getValue: (r) => `${r.invoiceValue} ${r.invoiceCurrency}` },
+    ],
+    []
+  );
 
   const {
     data: filteredData = [],
@@ -344,14 +371,23 @@ export const EnquiryList: React.FC = () => {
         </button>
         <button
           type="button"
-          onClick={() =>
-            showToast(`Generated ${reportTemplate} Enquiry report.`, 'info')
-          }
+          onClick={() => setCustomReportOpen(true)}
           className="rounded-lg bg-[var(--skin-banner)] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
         >
           CUSTOMIZED REPORT
         </button>
       </div>
+
+      <CustomizedReportModal
+        isOpen={customReportOpen}
+        onClose={() => setCustomReportOpen(false)}
+        moduleKey="SALES_ENQUIRY"
+        reportTitle="ENQUIRY"
+        initialTemplate={reportTemplate}
+        rows={filteredData}
+        columns={reportColumns}
+        fileNamePrefix="enquiry_custom_report"
+      />
     </div>
   );
 };

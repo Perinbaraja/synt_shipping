@@ -2,6 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { FileSpreadsheet, Plus, RotateCcw, Search } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import {
+  CustomizedReportModal,
+  ReportColumnOption,
+} from '../../components/ui/CustomizedReportModal';
 import { DataGrid } from '../../components/ui/DataGrid';
 import { MultiSelectDropdown } from '../../components/ui/MultiSelectDropdown';
 import { FINANCIAL_YEARS } from '../../config/themeConfig';
@@ -32,6 +36,28 @@ export const QuotationList: React.FC = () => {
   const [reportTemplate, setReportTemplate] = useState('STANDARD');
   const [appliedFilters, setAppliedFilters] = useState<QuotationFilterParams>(
     {}
+  );
+  const [customReportOpen, setCustomReportOpen] = useState(false);
+
+  const reportColumns = useMemo<ReportColumnOption<QuotationRecord>[]>(
+    () => [
+      { key: 'quotationNo', label: 'QUOTATION NO', getValue: (r) => r.quotationNo, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'quotationDate', label: 'QUOTATION DATE', getValue: (r) => r.quotationDate, presets: ['STANDARD'] },
+      { key: 'quotationType', label: 'QUOTATION TYPE', getValue: (r) => r.quotationType, presets: ['STANDARD'] },
+      { key: 'quotationRef', label: 'QUOTATION REF', getValue: (r) => r.quotationRef },
+      { key: 'company', label: 'COMPANY', getValue: (r) => r.company, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'contactName', label: 'CONTACT NAME', getValue: (r) => r.contactName, presets: ['STANDARD'] },
+      { key: 'salesContact', label: 'SALES CONTACT', getValue: (r) => r.salesContact, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'shipmentType', label: 'SHIPMENT TYPE', getValue: (r) => r.shipmentType, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'shipmentTerm', label: 'SHIPMENT TERM', getValue: (r) => r.shipmentTerm },
+      { key: 'originPort', label: 'ORIGIN PORT', getValue: (r) => r.originPort, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'destinationPort', label: 'DESTINATION PORT', getValue: (r) => r.destinationPort, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'status', label: 'STATUS', getValue: (r) => r.status, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'chargeWt', label: 'CHARGE WT', getValue: (r) => `${r.chargeWt} ${r.wtUnit}` },
+      { key: 'chargeLinesCount', label: 'CHARGE LINES', getValue: (r) => r.chargeLines.length },
+      { key: 'overseasAgent', label: 'OVERSEAS AGENT', getValue: (r) => r.overseasAgent },
+    ],
+    []
   );
 
   const {
@@ -349,9 +375,7 @@ export const QuotationList: React.FC = () => {
       <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
         <button
           type="button"
-          onClick={() =>
-            showToast(`Generated ${reportTemplate} Quotation report.`, 'info')
-          }
+          onClick={() => setCustomReportOpen(true)}
           className="rounded-lg bg-[var(--skin-banner)] px-3.5 py-1.5 text-xs font-bold text-white hover:opacity-90"
         >
           CUSTOMIZED REPORT
@@ -371,6 +395,17 @@ export const QuotationList: React.FC = () => {
           GENERATE EXCEL
         </button>
       </div>
+
+      <CustomizedReportModal
+        isOpen={customReportOpen}
+        onClose={() => setCustomReportOpen(false)}
+        moduleKey="SALES_QUOTATION"
+        reportTitle="QUOTATION"
+        initialTemplate={reportTemplate}
+        rows={filteredData}
+        columns={reportColumns}
+        fileNamePrefix="quotation_custom_report"
+      />
     </div>
   );
 };

@@ -11,6 +11,10 @@ import {
   X,
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import {
+  CustomizedReportModal,
+  ReportColumnOption,
+} from '../../components/ui/CustomizedReportModal';
 import { DataGrid } from '../../components/ui/DataGrid';
 import { MultiSelectDropdown } from '../../components/ui/MultiSelectDropdown';
 import { useTabStore } from '../../stores/useTabStore';
@@ -51,6 +55,29 @@ export const LeadCompanyList: React.FC = () => {
   const [orderByDir, setOrderByDir] = useState<'ASC' | 'DSC'>('DSC');
   const [appliedFilters, setAppliedFilters] = useState<LeadFilterParams>({});
   const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
+  const [customReportOpen, setCustomReportOpen] = useState(false);
+
+  const reportColumns = useMemo<ReportColumnOption<LeadCompany>[]>(
+    () => [
+      { key: 'companyName', label: 'COMPANY NAME', getValue: (r) => r.companyName, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'domesticOverseas', label: 'DOMESTIC / OVERSEAS', getValue: (r) => r.domesticOverseas },
+      { key: 'city', label: 'CITY', getValue: (r) => r.city, presets: ['STANDARD'] },
+      { key: 'state', label: 'STATE', getValue: (r) => r.state },
+      { key: 'country', label: 'COUNTRY', getValue: (r) => r.country, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'website', label: 'WEBSITE', getValue: (r) => r.website, presets: ['STANDARD'] },
+      { key: 'prospect', label: 'PROSPECT', getValue: (r) => r.prospect, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'salesContact', label: 'SALES CONTACT', getValue: (r) => r.salesContact, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'status', label: 'STATUS', getValue: (r) => r.status, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'leadSource', label: 'LEAD SOURCE', getValue: (r) => r.leadSource, presets: ['STANDARD'] },
+      { key: 'cargoType', label: 'CARGO TYPE', getValue: (r) => r.cargoType },
+      { key: 'serviceType', label: 'SERVICE TYPE', getValue: (r) => r.serviceType },
+      { key: 'createdDate', label: 'CREATED DATE', getValue: (r) => r.createdDate, presets: ['STANDARD'] },
+      { key: 'nextFollowupDate', label: 'NEXT FOLLOWUP DATE', getValue: (r) => r.nextFollowupDate, presets: ['STANDARD', 'EXECUTIVE SUMMARY'] },
+      { key: 'contactsCount', label: 'CONTACTS COUNT', getValue: (r) => r.contacts.length },
+      { key: 'address', label: 'ADDRESS', getValue: (r) => r.address },
+    ],
+    []
+  );
 
   const {
     data: filteredData = [],
@@ -571,9 +598,7 @@ export const LeadCompanyList: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() =>
-                showToast(`Generated ${reportTemplate} report preview.`, 'info')
-              }
+              onClick={() => setCustomReportOpen(true)}
               className="rounded-lg bg-[var(--skin-banner)] px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 sm:py-1.5"
             >
               CUSTOMIZED REPORT
@@ -655,6 +680,17 @@ export const LeadCompanyList: React.FC = () => {
           </div>
         </div>
       ) : null}
+
+      <CustomizedReportModal
+        isOpen={customReportOpen}
+        onClose={() => setCustomReportOpen(false)}
+        moduleKey="SALES_LEAD_COMPANY"
+        reportTitle="LEAD COMPANY"
+        initialTemplate={reportTemplate}
+        rows={filteredData}
+        columns={reportColumns}
+        fileNamePrefix="lead_company_custom_report"
+      />
     </div>
   );
 };
