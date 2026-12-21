@@ -31,6 +31,8 @@ interface DashboardSectionTableProps {
   onOpenPrintModal?: (quotationNo: string) => void;
 }
 
+const EMPTY_ROWS: DashboardRow[] = [];
+
 export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
   queue,
   isOpen,
@@ -44,7 +46,7 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
   const [globalFilter, setGlobalFilter] = useState('');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
-  const { data = [], isLoading, isError } = useDashboardQueueQuery({
+  const { data = EMPTY_ROWS, isLoading, isError } = useDashboardQueueQuery({
     endpointKey: queue.endpointKey,
     financialYear,
     enabled: isOpen,
