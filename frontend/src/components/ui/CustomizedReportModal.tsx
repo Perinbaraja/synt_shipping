@@ -128,6 +128,15 @@ export function CustomizedReportModal<T>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialTemplate, storageKey]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
   const columnMap = useMemo(() => {
     const map = new Map<string, ReportColumnOption<T>>();
     columns.forEach((col) => map.set(col.key, col));
@@ -245,13 +254,13 @@ export function CustomizedReportModal<T>({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-5">
-      <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="flex h-[90vh] max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between bg-[var(--skin-banner)] px-5 py-3 text-white">
+        <div className="flex shrink-0 items-center justify-between bg-[var(--skin-banner)] px-5 py-3 text-white">
           <div>
             <h3 className="text-sm font-bold tracking-wide">{reportTitle} — CUSTOMIZED REPORT</h3>
             <p className="text-[11px] text-white/80">
-              Choose columns, reorder layout, save templates, or export/print ({rows.length} records)
+              Choose columns, reorder layout, save templates, or export ({rows.length} records)
             </p>
           </div>
           <button
@@ -346,9 +355,9 @@ export function CustomizedReportModal<T>({
         </div>
 
         {/* Body: Column Picker + Live Preview */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
           {/* Left: Column Selector */}
-          <div className="flex flex-col border-b border-slate-200 bg-white lg:col-span-4 lg:border-b-0 lg:border-r">
+          <div className="flex min-h-0 flex-col border-b border-slate-200 bg-white lg:w-1/3 lg:border-b-0 lg:border-r">
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2.5">
               <span className="text-xs font-bold text-slate-700">
                 COLUMNS ({selectedKeys.length}/{columns.length})
@@ -373,7 +382,7 @@ export function CustomizedReportModal<T>({
               </div>
             </div>
 
-            <div className="max-h-56 space-y-1 overflow-y-auto p-3 lg:max-h-none lg:flex-1">
+            <div className="max-h-56 flex-1 space-y-1 overflow-y-auto overscroll-contain p-3 lg:max-h-none">
               {orderedColumnKeys.map((key, idx) => {
                 const col = columnMap.get(key);
                 if (!col) return null;
@@ -423,7 +432,7 @@ export function CustomizedReportModal<T>({
           </div>
 
           {/* Right: Live Preview */}
-          <div className="flex min-h-0 flex-col bg-slate-50/40 lg:col-span-8">
+          <div className="flex min-h-0 flex-1 flex-col bg-slate-50/40 lg:w-2/3">
             <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5">
               <span className="text-xs font-bold text-slate-700">
                 LIVE PREVIEW ({Math.min(rows.length, 50)} of {rows.length} rows)
