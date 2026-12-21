@@ -90,21 +90,30 @@ export const LeadCompanyList: React.FC = () => {
     const templateRows = [
       {
         'COMPANY NAME': 'SAMPLE LOGISTICS PVT LTD',
+        'CARGO TYPE': 'GENERAL CARGO',
+        'SERVICE TYPE': 'SEA FCL',
+        WEBSITE: 'https://samplelogistics.com',
+        'LEAD SOURCE': 'COLD CALL',
+        PROSPECT: 'HOT',
+        'APPLICABLE TO': 'Shipper, Consignee',
+        'SALES CONTACT': 'RAMSIVA',
+        STATUS: 'OPEN',
+        'COMPANY PROFILE': 'Sample bulk import row',
         'DOMESTIC/OVERSEAS': 'DOMESTIC',
+        ADDRESS: '12 Harbour Road, Chennai',
         CITY: 'CHENNAI',
         STATE: 'TAMIL NADU',
         COUNTRY: 'INDIA',
         'PIN CODE': '600001',
-        ADDRESS: '12 Harbour Road, Chennai',
-        WEBSITE: 'https://samplelogistics.com',
-        PROSPECT: 'HOT',
-        'SALES CONTACT': 'RAMSIVA',
         'NEXT FOLLOWUP DATE': todayIso(),
-        'LEAD SOURCE': 'COLD CALL',
-        'CARGO TYPE': 'GENERAL CARGO',
-        'SERVICE TYPE': 'SEA FCL',
-        STATUS: 'OPEN',
-        'COMPANY PROFILE': 'Sample bulk import row',
+        'CONTACT NAME': 'ARUN KUMAR',
+        'CONTACT DESIGNATION': 'EXPORT MANAGER',
+        'CONTACT COUNTRY CODE': '+91',
+        'CONTACT MOBILE': '9876543210',
+        'CONTACT PHONE': '04425221100',
+        'CONTACT EMAIL': 'arun@samplelogistics.com',
+        'CONTACT TEAMS ID': 'arun.sample',
+        'KEY PERSON': 'YES',
       },
     ];
     const ws = XLSX.utils.json_to_sheet(templateRows);
@@ -117,7 +126,7 @@ export const LeadCompanyList: React.FC = () => {
   const handleBulkFileUpload = async (file: File): Promise<void> => {
     try {
       const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: 'array' });
+      const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
       const firstSheetName = workbook.SheetNames[0];
       if (!firstSheetName) {
         showToast('Uploaded file has no worksheet.', 'error');
@@ -134,6 +143,23 @@ export const LeadCompanyList: React.FC = () => {
         defval: '',
       });
 
+      const formatCellValue = (val: unknown): string => {
+        if (val instanceof Date && !Number.isNaN(val.getTime())) {
+          return val.toISOString().slice(0, 10);
+        }
+        return String(val ?? '').trim();
+      };
+
+      const formatExcelDate = (val: string): string => {
+        if (!val) return '';
+        const num = Number(val);
+        if (!Number.isNaN(num) && num > 25000 && num < 80000) {
+          const utcDays = Math.floor(num - 25569);
+          return new Date(utcDays * 86400 * 1000).toISOString().slice(0, 10);
+        }
+        return val;
+      };
+
       const getField = (
         row: Record<string, unknown>,
         candidates: string[]
@@ -141,54 +167,142 @@ export const LeadCompanyList: React.FC = () => {
         for (const [k, v] of Object.entries(row)) {
           const normalizedKey = k.trim().toUpperCase();
           if (candidates.includes(normalizedKey)) {
-            return String(v ?? '').trim();
+            return formatCellValue(v);
           }
         }
         return '';
       };
 
-      const parsedLeads: Omit<LeadCompany, 'id'>[] = rawRows
-        .map((row): Omit<LeadCompany, 'id'> | null => {
-          const company = getField(row, ['COMPANY NAME', 'COMPANYNAME', 'COMPANY']);
-          if (!company) return null;
+      const groupedLeads = new Map<string, Omit<LeadCompany, 'id'>>();
 
-          const domOv = getField(row, ['DOMESTIC/OVERSEAS', 'DOMESTICOVERSEAS'])
-            .toUpperCase();
-          const domesticOverseas =
-            domOv === 'OVERSEAS' ? 'OVERSEAS' : 'DOMESTIC';
+      rawRows.forEach((row, index) => {
+        const company = getField(row, [
+          'COMPANY NAME',
+          'COMPANYNAME',
+          'COMPANY',
+        ]);
+        if (!company) return;
 
-          return {
-            companyName: company,
-            domesticOverseas,
-            city: getField(row, ['CITY']),
-            state: getField(row, ['STATE']),
-            country: getField(row, ['COUNTRY']) || 'INDIA',
-            pinCode: getField(row, ['PIN CODE', 'PINCODE']),
-            address: getField(row, ['ADDRESS']),
-            website: getField(row, ['WEBSITE']),
-            prospect: getField(row, ['PROSPECT']) || 'HOT',
-            salesContact: getField(row, ['SALES CONTACT', 'SALESCONTACT']),
-            createdDate:
-              getField(row, ['CREATED DATE', 'CREATEDDATE']) || todayIso(),
-            nextFollowupDate: getField(row, [
-              'NEXT FOLLOWUP DATE',
-              'NEXTFOLLOWUPDATE',
-            ]),
-            leadSource: getField(row, ['LEAD SOURCE', 'LEADSOURCE']) || 'COLD CALL',
-            cargoType:
-              getField(row, ['CARGO TYPE', 'CARGOTYPE']) || 'GENERAL CARGO',
-            serviceType:
-              getField(row, ['SERVICE TYPE', 'SERVICETYPE']) || 'SEA FCL',
-            applicableTo: ['Shipper'],
-            status: getField(row, ['STATUS']) || 'OPEN',
-            companyProfile: getField(row, ['COMPANY PROFILE', 'COMPANYPROFILE']),
-            contacts: [],
-            progressUpdates: [],
-            attachments: [],
-            history: [],
-          };
-        })
-        .filter((item): item is Omit<LeadCompany, 'id'> => item !== null);
+        const domOv = getField(row, [
+          'DOMESTIC/OVERSEAS',
+          'DOMESTICOVERSEAS',
+        ]).toUpperCase();
+        const countryVal = getField(row, ['COUNTRY']) || 'INDIA';
+        const domesticOverseas =
+          domOv === 'OVERSEAS' || (domOv !== 'DOMESTIC' && countryVal.toUpperCase() !== 'INDIA')
+            ? 'OVERSEAS'
+            : 'DOMESTIC';
+
+        const applicableRaw = getField(row, ['APPLICABLE TO', 'APPLICABLETO']);
+        const applicableTo = applicableRaw
+          ? applicableRaw
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : ['Shipper'];
+
+        const contactName = getField(row, [
+          'CONTACT NAME',
+          'CONTACTNAME',
+          'CONTACT PERSON',
+          'NAME',
+        ]);
+        const contactDesignation = getField(row, [
+          'CONTACT DESIGNATION',
+          'DESIGNATION',
+        ]);
+        const contactCountryCode =
+          getField(row, [
+            'CONTACT COUNTRY CODE',
+            'COUNTRY CODE',
+            'MOBILE COUNTRY CODE',
+          ]) || '+91';
+        const contactMobile = getField(row, [
+          'CONTACT MOBILE',
+          'MOBILE',
+          'MOBILE NO',
+        ]);
+        const contactPhone = getField(row, [
+          'CONTACT PHONE',
+          'PHONE',
+          'LANDLINE',
+        ]);
+        const contactEmail = getField(row, ['CONTACT EMAIL', 'EMAIL']);
+        const contactTeamsId = getField(row, [
+          'CONTACT TEAMS ID',
+          'TEAMS ID',
+          'TEAMSID',
+        ]);
+        const keyPersonRaw = getField(row, [
+          'KEY PERSON',
+          'KEYPERSON',
+          'IS KEY PERSON',
+        ]).toUpperCase();
+        const isKeyPerson =
+          keyPersonRaw === 'YES' ||
+          keyPersonRaw === 'TRUE' ||
+          keyPersonRaw === '1' ||
+          keyPersonRaw === 'Y';
+
+        const hasContact = Boolean(
+          contactName || contactMobile || contactEmail || contactPhone
+        );
+        const contactEntry = hasContact
+          ? {
+              id: `c-bulk-${Date.now()}-${index}`,
+              name: contactName,
+              designation: contactDesignation,
+              countryCode: contactCountryCode,
+              mobile: contactMobile,
+              phone: contactPhone,
+              email: contactEmail,
+              teamsId: contactTeamsId,
+              keyPerson: isKeyPerson,
+            }
+          : null;
+
+        const key = company.toLowerCase();
+        const existing = groupedLeads.get(key);
+        if (existing) {
+          if (contactEntry) {
+            existing.contacts.push(contactEntry);
+          }
+          return;
+        }
+
+        groupedLeads.set(key, {
+          companyName: company,
+          domesticOverseas,
+          city: getField(row, ['CITY']),
+          state: getField(row, ['STATE']),
+          country: countryVal,
+          pinCode: getField(row, ['PIN CODE', 'PINCODE']),
+          address: getField(row, ['ADDRESS']),
+          website: getField(row, ['WEBSITE']),
+          prospect: getField(row, ['PROSPECT']) || 'HOT',
+          salesContact: getField(row, ['SALES CONTACT', 'SALESCONTACT']),
+          createdDate:
+            formatExcelDate(getField(row, ['CREATED DATE', 'CREATEDDATE'])) ||
+            todayIso(),
+          nextFollowupDate: formatExcelDate(
+            getField(row, ['NEXT FOLLOWUP DATE', 'NEXTFOLLOWUPDATE'])
+          ),
+          leadSource: getField(row, ['LEAD SOURCE', 'LEADSOURCE']) || 'COLD CALL',
+          cargoType:
+            getField(row, ['CARGO TYPE', 'CARGOTYPE']) || 'GENERAL CARGO',
+          serviceType:
+            getField(row, ['SERVICE TYPE', 'SERVICETYPE']) || 'SEA FCL',
+          applicableTo,
+          status: getField(row, ['STATUS']) || 'OPEN',
+          companyProfile: getField(row, ['COMPANY PROFILE', 'COMPANYPROFILE']),
+          contacts: contactEntry ? [contactEntry] : [],
+          progressUpdates: [],
+          attachments: [],
+          history: [],
+        });
+      });
+
+      const parsedLeads = Array.from(groupedLeads.values());
 
       if (parsedLeads.length === 0) {
         showToast(

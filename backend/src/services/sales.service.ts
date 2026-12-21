@@ -163,10 +163,34 @@ class SalesService {
     tenantId: string,
     leads: Record<string, unknown>[]
   ): Promise<{ count: number }> {
-    const rows = leads.map((item) => {
-      const { id: _ignored, tenantId: _t, ...rest } = item;
+    const rows = leads.map((item, leadIdx) => {
+      const { id: _ignored, tenantId: _t, contacts, ...rest } = item;
+      const normalizedContacts = Array.isArray(contacts)
+        ? contacts.map((contact, cIdx) => {
+            const c =
+              contact && typeof contact === 'object'
+                ? (contact as Record<string, unknown>)
+                : {};
+            return {
+              id:
+                typeof c.id === 'string' && c.id.trim()
+                  ? c.id
+                  : `c-${Date.now()}-${leadIdx}-${cIdx}`,
+              name: String(c.name ?? ''),
+              designation: String(c.designation ?? ''),
+              countryCode: String(c.countryCode ?? c.mobileCountryCode ?? '+91'),
+              mobile: String(c.mobile ?? ''),
+              phone: String(c.phone ?? ''),
+              email: String(c.email ?? ''),
+              teamsId: String(c.teamsId ?? ''),
+              keyPerson: Boolean(c.keyPerson ?? c.isKeyPerson),
+            };
+          })
+        : [];
+
       return {
         ...(rest as Prisma.LeadCompanyCreateManyInput),
+        contacts: normalizedContacts as Prisma.InputJsonValue,
         tenantId,
       };
     });
