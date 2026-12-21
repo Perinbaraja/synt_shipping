@@ -340,6 +340,32 @@ export class SalesController {
       next(error);
     }
   }
+
+  async quickSearch(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const tenantId = requireTenantId(req);
+      const data = await salesService.quickSearch(tenantId, {
+        q: typeof req.query.q === 'string' ? req.query.q : '',
+        searchBy:
+          typeof req.query.searchBy === 'string' ? req.query.searchBy : '',
+        financialYear:
+          typeof req.query.financialYear === 'string'
+            ? req.query.financialYear
+            : undefined,
+      });
+      res.status(200).json({
+        success: true,
+        message: 'Quick search results retrieved',
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export const salesController = new SalesController();

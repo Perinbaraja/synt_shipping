@@ -1,13 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Search, X, Zap } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, ExternalLink, Loader2, Search, X, Zap } from 'lucide-react';
 import {
   FINANCIAL_YEARS,
   FinancialYear,
   QUICK_SEARCH_FIELDS,
   QuickSearchField,
 } from '../../config/themeConfig';
+import {
+  QuickSearchResult,
+  salesService,
+} from '../../features/sales/salesService';
 import { useTabStore } from '../../stores/useTabStore';
 import { useThemeStore } from '../../stores/useThemeStore';
+
+const FIELD_DEFAULT_SCREEN: Partial<
+  Record<QuickSearchField, { title: string; moduleKey: string }>
+> = {
+  'Lead Company (Sales)': { title: 'LEAD COMPANY', moduleKey: 'SALES_LEAD_COMPANY' },
+  'Enquiry No (Sales)': { title: 'ENQUIRY', moduleKey: 'SALES_ENQUIRY' },
+  'Quotation No (Sales)': { title: 'QUOTATION', moduleKey: 'SALES_QUOTATION' },
+  'Contract No (Sales)': { title: 'CONTRACT', moduleKey: 'SALES_CONTRACT' },
+};
 
 export const QuickSearchModal: React.FC = () => {
   const isOpen = useThemeStore((s) => s.isQuickSearchOpen);
@@ -20,7 +34,26 @@ export const QuickSearchModal: React.FC = () => {
   );
   const [financialYear, setFinancialYear] = useState<FinancialYear>(globalFy);
   const [inputValue, setInputValue] = useState('');
+  const [debouncedInput, setDebouncedInput] = useState('');
   const [topPx, setTopPx] = useState(50);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedInput(inputValue.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [inputValue]);
+
+  const { data: liveMatches = [], isFetching: isSearching } = useQuery({
+    queryKey: ['quick-search-modal', debouncedInput, searchBy, financialYear],
+    queryFn: () =>
+      salesService.quickSearch({
+        q: debouncedInput,
+        searchBy,
+        financialYear,
+      }),
+    enabled: isOpen && debouncedInput.length >= 2,
+  });
 
   const isDraggingRef = useRef(false);
   const didDragRef = useRef(false);
@@ -67,8 +100,44 @@ export const QuickSearchModal: React.FC = () => {
     };
   }, []);
 
+  const openResultTab = (item: QuickSearchResult): void => {
+    openTab({
+      id: `${item.entityType.toLowerCase()}-${item.id}`,
+      title: `${item.entityType}: ${item.referenceNo}`,
+      moduleKey: item.moduleKey,
+      params: { id: item.id },
+    });
+    setOpen(false);
+  };
+
   const handleGo = (mode: 'open' | 'deep'): void => {
     const trimmed = inputValue.trim();
+
+    if (mode === 'open') {
+      if (!trimmed) {
+        const targetScreen = FIELD_DEFAULT_SCREEN[searchBy];
+        if (targetScreen) {
+          openTab({
+            id: `module-${targetScreen.moduleKey}`,
+            title: targetScreen.title,
+            moduleKey: targetScreen.moduleKey,
+          });
+          setOpen(false);
+          return;
+        }
+      } else {
+        const exactMatch = liveMatches.find(
+          (m) => m.referenceNo.toLowerCase() === trimmed.toLowerCase()
+        );
+        const singleMatch = liveMatches.length === 1 ? liveMatches[0] : undefined;
+        const directTarget = exactMatch ?? singleMatch;
+        if (directTarget) {
+          openResultTab(directTarget);
+          return;
+        }
+      }
+    }
+
     const labelPrefix = mode === 'deep' ? 'DEEP SEARCH' : 'QUICK SEARCH';
     const tabTitle = trimmed
       ? `${labelPrefix}: ${trimmed}`
@@ -182,9 +251,50 @@ export const QuickSearchModal: React.FC = () => {
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
-                  placeholder="Enter reference / number and press Enter..."
+                  placeholder="Enter reference / company / port and press Enter..."
                   className="w-full rounded border border-gray-300 px-3 py-2 text-xs text-gray-900 focus:border-synt-primary focus:outline-none"
                 />
+                {debouncedInput.length >= 2 ? (
+                  <div className="mt-2 max-h-44 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70">
+                    {isSearching ? (
+                      <div className="flex items-center gap-2 px-3 py-2.5 text-xs text-slate-500">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--skin-accent)]" />
+                        Searching...
+                      </div>
+                    ) : liveMatches.length === 0 ? (
+                      <div className="px-3 py-2.5 text-xs text-slate-500">
+                        No live matches for &ldquo;{debouncedInput}&rdquo;. Click Deep Search to search all modules.
+                      </div>
+                    ) : (
+                      <ul className="divide-y divide-slate-200">
+                        {liveMatches.slice(0, 6).map((item) => (
+                          <li key={`${item.entityType}-${item.id}`}>
+                            <button
+                              type="button"
+                              onClick={() => openResultTab(item)}
+                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-white"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-700">
+                                    {item.entityType}
+                                  </span>
+                                  <span className="truncate font-bold text-slate-900">
+                                    {item.referenceNo}
+                                  </span>
+                                </div>
+                                <p className="truncate text-[11px] text-slate-500">
+                                  {item.title} — {item.subtitle}
+                                </p>
+                              </div>
+                              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : null}
               </div>
 
               <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">

@@ -232,4 +232,36 @@ export const salesService = {
     );
     return response.data.data;
   },
+
+  async quickSearch(params: {
+    q: string;
+    searchBy?: string;
+    financialYear?: string;
+  }): Promise<QuickSearchResult[]> {
+    const response = await apiClient.get<
+      ApiSuccessResponse<QuickSearchResult[]>
+    >('/sales/quick-search', {
+      params: serializeParams({
+        q: params.q,
+        searchBy: params.searchBy,
+        financialYear: params.financialYear,
+      }),
+    });
+    return response.data.data;
+  },
 };
+
+export interface QuickSearchResult {
+  id: string;
+  entityType: 'LEAD' | 'ENQUIRY' | 'QUOTATION' | 'CONTRACT';
+  moduleKey:
+    | 'LEADCOMPANY_DETAIL'
+    | 'ENQUIRY_DETAIL'
+    | 'QUOTATION_DETAIL'
+    | 'CONTRACT_DETAIL';
+  referenceNo: string;
+  title: string;
+  subtitle: string;
+  status: string;
+  date: string;
+}

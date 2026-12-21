@@ -583,6 +583,144 @@ class SalesService {
         return [];
     }
   }
+
+  async quickSearch(
+    tenantId: string,
+    params: { q?: string; searchBy?: string; financialYear?: string }
+  ) {
+    const q = (params.q ?? '').trim();
+    const searchBy = (params.searchBy ?? '').toLowerCase();
+    const fy = params.financialYear?.trim();
+
+    if (!q) {
+      return [];
+    }
+
+    const searchLeads =
+      !searchBy ||
+      searchBy.includes('lead') ||
+      searchBy.includes('shipper') ||
+      searchBy.includes('consignee') ||
+      searchBy.includes('party');
+    const searchEnquiries =
+      !searchBy || searchBy.includes('enquiry') || searchBy.includes('booking') || searchBy.includes('party');
+    const searchQuotations =
+      !searchBy || searchBy.includes('quotation') || searchBy.includes('booking') || searchBy.includes('party');
+    const searchContracts =
+      !searchBy || searchBy.includes('contract') || searchBy.includes('party');
+
+    const [leads, enquiries, quotations, contracts] = await Promise.all([
+      searchLeads
+        ? prisma.leadCompany.findMany({
+            where: {
+              tenantId,
+              OR: [
+                { companyName: { contains: q, mode: 'insensitive' } },
+                { city: { contains: q, mode: 'insensitive' } },
+                { salesContact: { contains: q, mode: 'insensitive' } },
+                { leadSource: { contains: q, mode: 'insensitive' } },
+              ],
+            },
+            orderBy: { updatedAt: 'desc' },
+            take: 15,
+          })
+        : Promise.resolve([]),
+      searchEnquiries
+        ? prisma.enquiry.findMany({
+            where: {
+              tenantId,
+              ...(fy ? { financialYear: fy } : {}),
+              OR: [
+                { enquiryNo: { contains: q, mode: 'insensitive' } },
+                { company: { contains: q, mode: 'insensitive' } },
+                { contactName: { contains: q, mode: 'insensitive' } },
+                { originPort: { contains: q, mode: 'insensitive' } },
+                { destinationPort: { contains: q, mode: 'insensitive' } },
+              ],
+            },
+            orderBy: { updatedAt: 'desc' },
+            take: 15,
+          })
+        : Promise.resolve([]),
+      searchQuotations
+        ? prisma.quotation.findMany({
+            where: {
+              tenantId,
+              ...(fy ? { financialYear: fy } : {}),
+              OR: [
+                { quotationNo: { contains: q, mode: 'insensitive' } },
+                { quotationRef: { contains: q, mode: 'insensitive' } },
+                { company: { contains: q, mode: 'insensitive' } },
+                { contactName: { contains: q, mode: 'insensitive' } },
+                { originPort: { contains: q, mode: 'insensitive' } },
+                { destinationPort: { contains: q, mode: 'insensitive' } },
+              ],
+            },
+            orderBy: { updatedAt: 'desc' },
+            take: 15,
+          })
+        : Promise.resolve([]),
+      searchContracts
+        ? prisma.contract.findMany({
+            where: {
+              tenantId,
+              OR: [
+                { contractRef: { contains: q, mode: 'insensitive' } },
+                { internalCompany: { contains: q, mode: 'insensitive' } },
+                { extCompany: { contains: q, mode: 'insensitive' } },
+                { origin: { contains: q, mode: 'insensitive' } },
+                { destination: { contains: q, mode: 'insensitive' } },
+              ],
+            },
+            orderBy: { updatedAt: 'desc' },
+            take: 15,
+          })
+        : Promise.resolve([]),
+    ]);
+
+    return [
+      ...enquiries.map((e) => ({
+        id: e.id,
+        entityType: 'ENQUIRY' as const,
+        moduleKey: 'ENQUIRY_DETAIL' as const,
+        referenceNo: e.enquiryNo,
+        title: e.company,
+        subtitle: `${e.shipmentType} | ${e.originPort || '-'} -> ${e.destinationPort || '-'}`,
+        status: e.status,
+        date: e.enquiryDate,
+      })),
+      ...quotations.map((qt) => ({
+        id: qt.id,
+        entityType: 'QUOTATION' as const,
+        moduleKey: 'QUOTATION_DETAIL' as const,
+        referenceNo: qt.quotationNo,
+        title: qt.company,
+        subtitle: `${qt.shipmentType} | ${qt.originPort} -> ${qt.destinationPort}`,
+        status: qt.status,
+        date: qt.quotationDate,
+      })),
+      ...leads.map((l) => ({
+        id: l.id,
+        entityType: 'LEAD' as const,
+        moduleKey: 'LEADCOMPANY_DETAIL' as const,
+        referenceNo: l.companyName,
+        title: l.companyName,
+        subtitle: `${l.city || '-'}, ${l.country} | ${l.salesContact || 'Unassigned'}`,
+        status: l.status,
+        date: l.createdDate,
+      })),
+      ...contracts.map((c) => ({
+        id: c.id,
+        entityType: 'CONTRACT' as const,
+        moduleKey: 'CONTRACT_DETAIL' as const,
+        referenceNo: c.contractRef,
+        title: c.extCompany,
+        subtitle: `${c.transactionType} | ${c.internalCompany} (${c.fromDate} to ${c.toDate})`,
+        status: c.status,
+        date: c.fromDate,
+      })),
+    ];
+  }
 }
 
 export const salesService = new SalesService();

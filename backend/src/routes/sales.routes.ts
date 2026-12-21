@@ -63,4 +63,8 @@ router.put('/contracts/:id', validateBody(contractPayloadSchema), (req, res, nex
   salesController.updateContract(req, res, next)
 );
 
+router.get('/quick-search', (req, res, next) =>
+  salesController.quickSearch(req, res, next)
+);
+
 export { router as salesRouter };

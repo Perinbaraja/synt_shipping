@@ -11,6 +11,7 @@ import { QuotationDetail } from '../sales/QuotationDetail';
 import { QuotationList } from '../sales/QuotationList';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { useThemeStore } from '../../stores/useThemeStore';
+import { QuickSearchResultsView } from './QuickSearchResultsView';
 
 interface ModuleTabViewProps {
   tab: WorkspaceTab;
@@ -48,6 +49,16 @@ export const ModuleTabView: React.FC<ModuleTabViewProps> = ({ tab }) => {
       return <ContractList />;
     case 'CONTRACT_DETAIL':
       return <ContractDetail tabId={tab.id} contractId={tab.params?.id} />;
+    case 'QUICK_SEARCH':
+    case 'DEEP_SEARCH':
+      return (
+        <QuickSearchResultsView
+          initialQuery={tab.params?.query}
+          initialSearchBy={tab.params?.searchBy}
+          initialFinancialYear={tab.params?.financialYear}
+          isDeepSearch={tab.moduleKey === 'DEEP_SEARCH'}
+        />
+      );
     default:
       break;
   }
