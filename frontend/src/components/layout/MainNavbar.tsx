@@ -4,7 +4,6 @@ import {
   Briefcase,
   ChevronDown,
   ChevronRight,
-  CircleDot,
   Menu,
   PlaneLanding,
   PlaneTakeoff,
@@ -127,7 +126,14 @@ const OverlayTreeList: React.FC<{
               style={{ paddingLeft: `${12 + depth * 14}px` }}
               className="flex w-full items-center justify-between rounded-lg py-2 pr-3 text-left text-xs font-medium text-white/90 transition-colors hover:bg-white/10"
             >
-              <span>{item.label}</span>
+              <span className="flex items-center gap-2">
+                <span>{item.label}</span>
+                {depth === 0 && item.id !== 'sales' ? (
+                  <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">
+                    In Progress
+                  </span>
+                ) : null}
+              </span>
               {hasChildren ? (
                 isOpen ? (
                   <ChevronDown className="h-3.5 w-3.5" />
@@ -377,9 +383,16 @@ export const MainNavbar: React.FC = () => {
                 })()}
               </div>
               <div>
-                <h3 className="text-xs font-extrabold tracking-wider text-slate-900">
-                  {activeCategory.label}
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xs font-extrabold tracking-wider text-slate-900">
+                    {activeCategory.label}
+                  </h3>
+                  {activeCategory.id !== 'sales' ? (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+                      In Progress
+                    </span>
+                  ) : null}
+                </div>
                 <p className="text-[11px] text-slate-500">
                   {CATEGORY_META[activeCategory.id]?.subtitle}
                 </p>
@@ -400,30 +413,13 @@ export const MainNavbar: React.FC = () => {
           <div
             className={`grid grid-cols-1 gap-5 ${
               megaGroups.length === 1
-                ? 'sm:grid-cols-2 lg:grid-cols-3'
+                ? 'sm:grid-cols-1 md:max-w-sm'
                 : megaGroups.length === 2
                   ? 'sm:grid-cols-2'
                   : 'sm:grid-cols-2 lg:grid-cols-3'
             }`}
           >
-            {megaGroups.length === 1
-              ? megaGroups[0]?.items.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectLeaf(item)}
-                    className="group flex items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 text-left transition-all hover:border-slate-200 hover:bg-white hover:shadow-sm"
-                  >
-                    <CircleDot
-                      className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:scale-110"
-                      style={{ color: skin.accentBg }}
-                    />
-                    <span className="text-xs font-semibold text-slate-700 group-hover:text-slate-950">
-                      {item.label}
-                    </span>
-                  </button>
-                ))
-              : megaGroups.map((group) => (
+            {megaGroups.map((group) => (
                   <div
                     key={group.groupTitle}
                     className="rounded-xl border border-slate-100 bg-slate-50/50 p-3.5"
