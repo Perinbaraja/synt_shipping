@@ -570,6 +570,8 @@ class SalesService {
         callRows.forEach((r) => {
           items.push({
             id: r.id,
+            recordId: r.id,
+            targetModuleKey: 'SALES_CALL_ACTIVITY',
             module: r.module,
             followupDetails: r.name,
             followType: r.followType,
@@ -598,6 +600,8 @@ class SalesService {
 
           items.push({
             id: `lead-${l.id}`,
+            recordId: l.id,
+            targetModuleKey: 'LEADCOMPANY_DETAIL',
             module: 'LEAD COMPANY',
             followupDetails: l.companyName,
             followType: String(latestUpdate?.callType ?? l.leadSource ?? 'FOLLOWUP'),
@@ -622,6 +626,8 @@ class SalesService {
             if (!matchesDate(nextDate)) return;
             items.push({
               id: `enq-${e.id}-${idx}`,
+              recordId: e.id,
+              targetModuleKey: 'ENQUIRY_DETAIL',
               module: 'ENQUIRY',
               followupDetails: `${e.enquiryNo} - ${e.company}`,
               followType: String(u.callType ?? 'CALL'),
@@ -647,6 +653,8 @@ class SalesService {
             if (!matchesDate(nextDate)) return;
             items.push({
               id: `qtn-${q.id}-${idx}`,
+              recordId: q.id,
+              targetModuleKey: 'QUOTATION_DETAIL',
               module: 'QUOTATION',
               followupDetails: `${q.quotationNo} - ${q.company}`,
               followType: String(u.callType ?? 'CALL'),
@@ -696,6 +704,8 @@ class SalesService {
         });
         return rows.map((e) => ({
           id: e.id,
+          recordId: e.id,
+          targetModuleKey: 'ENQUIRY_DETAIL',
           enquiryNo: e.enquiryNo,
           enquiryDate: e.enquiryDate,
           customerName: e.company,
@@ -723,6 +733,8 @@ class SalesService {
         });
         return rows.map((e) => ({
           id: e.id,
+          recordId: e.id,
+          targetModuleKey: 'ENQUIRY_DETAIL',
           enquiryNo: e.enquiryNo,
           enquiryDate: e.enquiryDate,
           customer: e.company,
@@ -750,6 +762,8 @@ class SalesService {
         });
         return rows.map((q) => ({
           id: q.id,
+          recordId: q.id,
+          targetModuleKey: 'QUOTATION_DETAIL',
           quotationNo: q.quotationNo,
           quotationDate: q.quotationDate,
           enquiryNo: '',
@@ -767,6 +781,25 @@ class SalesService {
       default:
         return [];
     }
+  }
+
+  async updateQuotationStatus(
+    tenantId: string,
+    id: string,
+    status: string
+  ) {
+    const existing = await prisma.quotation.findFirst({
+      where: { id, tenantId },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundError('Quotation not found', 'QUOTATION_NOT_FOUND');
+    }
+    return prisma.quotation.update({
+      where: { id },
+      data: { status },
+      select: { id: true, quotationNo: true, status: true },
+    });
   }
 
   async quickSearch(

@@ -188,6 +188,16 @@ export const salesService = {
     return response.data.data;
   },
 
+  async updateQuotationStatus(
+    id: string,
+    status: string
+  ): Promise<{ id: string; quotationNo: string; status: string }> {
+    const response = await apiClient.patch<
+      ApiSuccessResponse<{ id: string; quotationNo: string; status: string }>
+    >(`/sales/quotations/${id}/status`, { status });
+    return response.data.data;
+  },
+
   async getCallActivities(
     filters: CallActivityFilterParams = {}
   ): Promise<CallActivityRecord[]> {

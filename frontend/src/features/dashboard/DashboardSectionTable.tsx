@@ -20,10 +20,17 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { QueueConfig, RowActionType } from '../../config/dashboardConfig';
-import { useDashboardQueueQuery } from '../../hooks/useDashboardQueries';
+import {
+  dashboardKeys,
+  useDashboardQueueQuery,
+} from '../../hooks/useDashboardQueries';
+import { queryClient } from '../../lib/queryClient';
 import { DashboardRow } from '../../services/dashboardService';
 import { useTabStore } from '../../stores/useTabStore';
 import { useThemeStore } from '../../stores/useThemeStore';
+import { useToastStore } from '../../stores/useToastStore';
+import { salesService } from '../sales/salesService';
+import { salesKeys } from '../sales/useSalesQueries';
 
 interface DashboardSectionTableProps {
   queue: QueueConfig;
@@ -41,6 +48,7 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
   const financialYear = useThemeStore((s) => s.financialYear);
   const skin = useThemeStore((s) => s.getActiveSkin());
   const openTab = useTabStore((s) => s.openTab);
+  const showToast = useToastStore((s) => s.showToast);
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
@@ -52,9 +60,17 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
     enabled: isOpen,
   });
 
-  const handleRowAction = (action: RowActionType, row: DashboardRow): void => {
+  const handleRowAction = async (
+    action: RowActionType,
+    row: DashboardRow
+  ): Promise<void> => {
     const refNo = String(
-      row.quotationNo ?? row.enquiryNo ?? row.bookingNo ?? row.voucherNo ?? 'RECORD'
+      row.quotationNo ??
+        row.enquiryNo ??
+        row.followupDetails ??
+        row.bookingNo ??
+        row.voucherNo ??
+        'RECORD'
     );
 
     if (action === 'PREVIEW' && queue.opensPrintModalOnPreview && onOpenPrintModal) {
@@ -63,6 +79,39 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
     }
 
     if (action === 'VIEW' || action === 'PREVIEW') {
+      const targetModuleKey =
+        typeof row.targetModuleKey === 'string' ? row.targetModuleKey : '';
+      const recordId =
+        typeof row.recordId === 'string'
+          ? row.recordId
+          : typeof row.id === 'string'
+            ? row.id
+            : '';
+
+      if (targetModuleKey) {
+        const prefix =
+          targetModuleKey === 'LEADCOMPANY_DETAIL'
+            ? 'LEAD'
+            : targetModuleKey === 'ENQUIRY_DETAIL'
+              ? 'ENQ'
+              : targetModuleKey === 'QUOTATION_DETAIL'
+                ? 'QTN'
+                : 'VIEW';
+        openTab({
+          id:
+            targetModuleKey === 'SALES_CALL_ACTIVITY'
+              ? 'module-SALES_CALL_ACTIVITY'
+              : `${prefix.toLowerCase()}-${recordId}`,
+          title:
+            targetModuleKey === 'SALES_CALL_ACTIVITY'
+              ? 'CALL ACTIVITY'
+              : `${prefix}: ${refNo}`,
+          moduleKey: targetModuleKey,
+          params: recordId ? { id: recordId } : undefined,
+        });
+        return;
+      }
+
       openTab({
         id: `record-${queue.id}-${refNo}`,
         title: `${action}: ${refNo}`,
@@ -70,6 +119,29 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
         params: { refNo, financialYear },
       });
       return;
+    }
+
+    if (action === 'APPROVE' || action === 'FINALIZE') {
+      const recordId =
+        typeof row.recordId === 'string'
+          ? row.recordId
+          : typeof row.id === 'string'
+            ? row.id
+            : '';
+      const nextStatus = action === 'APPROVE' ? 'APPROVED' : 'FINALIZED';
+      if (recordId) {
+        try {
+          await salesService.updateQuotationStatus(recordId, nextStatus);
+          void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+          void queryClient.invalidateQueries({ queryKey: salesKeys.all });
+          showToast(`${refNo} marked as ${nextStatus}.`);
+          setActionMessage(`${refNo} updated to ${nextStatus}.`);
+          window.setTimeout(() => setActionMessage(null), 2500);
+        } catch {
+          showToast(`Failed to update ${refNo} status.`, 'error');
+        }
+        return;
+      }
     }
 
     setActionMessage(`${action} triggered for ${refNo}.`);
@@ -111,7 +183,7 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
       },
     }));
 
-    return [...actionCols, ...dataCols];
+    return [...dataCols, ...actionCols];
   }, [queue, skin.accentBg]);
 
   const table = useReactTable({

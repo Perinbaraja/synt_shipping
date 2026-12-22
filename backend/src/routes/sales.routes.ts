@@ -48,6 +48,9 @@ router.post('/quotations', validateBody(quotationPayloadSchema), (req, res, next
 router.put('/quotations/:id', validateBody(quotationPayloadSchema), (req, res, next) =>
   salesController.updateQuotation(req, res, next)
 );
+router.patch('/quotations/:id/status', (req, res, next) =>
+  salesController.updateQuotationStatus(req, res, next)
+);
 
 router.get('/call-activities', (req, res, next) =>
   salesController.listCallActivities(req, res, next)

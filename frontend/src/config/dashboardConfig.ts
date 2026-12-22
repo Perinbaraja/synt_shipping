@@ -45,24 +45,28 @@ export const SALES_QUEUES: QueueConfig[] = [
     id: 'sales-upcoming-followups',
     title: 'UPCOMING FOLLOWUPS',
     endpointKey: 'sales/upcoming-followups',
+    actions: ['VIEW'],
     columns: FOLLOWUP_COLUMNS,
   },
   {
     id: 'sales-expired-followups',
     title: 'EXPIRED FOLLOWUPS',
     endpointKey: 'sales/expired-followups',
+    actions: ['VIEW'],
     columns: FOLLOWUP_COLUMNS,
   },
   {
     id: 'sales-enquiry-upcoming-cutoff',
     title: 'ENQUIRY UPCOMING CUTOFF DATE',
     endpointKey: 'sales/enquiry-upcoming-cutoff',
+    actions: ['VIEW'],
     columns: ENQUIRY_CUTOFF_COLUMNS,
   },
   {
     id: 'sales-enquiry-expired-cutoff',
     title: 'ENQUIRY EXPIRED CUTOFF DATE',
     endpointKey: 'sales/enquiry-expired-cutoff',
+    actions: ['VIEW'],
     columns: ENQUIRY_CUTOFF_COLUMNS,
   },
   {

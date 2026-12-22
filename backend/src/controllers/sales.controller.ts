@@ -341,6 +341,30 @@ export class SalesController {
     }
   }
 
+  async updateQuotationStatus(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const tenantId = requireTenantId(req);
+      const status =
+        typeof req.body?.status === 'string' ? req.body.status.trim() : '';
+      const data = await salesService.updateQuotationStatus(
+        tenantId,
+        String(req.params.id ?? ''),
+        status || 'APPROVED'
+      );
+      res.status(200).json({
+        success: true,
+        message: `Quotation status updated to ${data.status}`,
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async quickSearch(
     req: Request,
     res: Response,
