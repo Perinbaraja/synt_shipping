@@ -173,7 +173,7 @@ export const QuickSearchModal: React.FC = () => {
         style={{ top: `${topPx}%` }}
         title="Quick Search (Ctrl + K) — Drag vertically to reposition"
         aria-label="Open global quick search"
-        className="fixed right-2 z-40 hidden h-10 w-10 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border border-gray-200 bg-white text-[#428bca] shadow-lg transition-shadow hover:shadow-xl active:cursor-grabbing lg:flex"
+        className="fixed right-2 z-40 hidden h-10 w-10 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border border-gray-200 bg-white text-[#428bca] shadow-lg transition-shadow hover:shadow-xl active:cursor-grabbing"
       >
         <Search className="h-4 w-4" />
         <Zap className="absolute right-1.5 top-1.5 h-2.5 w-2.5 fill-amber-400 text-amber-500" />

@@ -36,7 +36,7 @@ function applySkinCssVars(skin: ThemeSkin): void {
 
 export const useThemeStore = create<ThemeStoreState>((set, get) => ({
   navMode: 'horizontal',
-  skinId: 'navy',
+  skinId: 'blue',
   language: 'ENGLISH',
   financialYear: '2026-27',
   isSettingsOpen: false,
