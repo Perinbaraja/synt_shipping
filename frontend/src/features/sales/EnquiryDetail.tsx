@@ -10,10 +10,16 @@ import {
   ProgressUpdateEntry,
   ProgressUpdatesPanel,
   QuickAddModal,
+  filesToAttachmentEntries,
 } from '../../components/sales/DetailSubTabs';
 import { MultiSelectDropdown } from '../../components/ui/MultiSelectDropdown';
 import { useTabStore } from '../../stores/useTabStore';
 import { useToastStore } from '../../stores/useToastStore';
+import {
+  optionalEmailSchema,
+  optionalLandlineSchema,
+  optionalMobileSchema,
+} from '../../utils/validation';
 import { MASTER_OPTIONS } from './salesMockData';
 import { EnquiryRecord } from './salesTypes';
 import { useEnquiries, useLeads, useSaveEnquiry } from './useSalesQueries';
@@ -25,12 +31,9 @@ const enquirySchema = z.object({
   contactName: z.string(),
   designation: z.string(),
   mobileCountryCode: z.string(),
-  mobile: z.string(),
-  landline: z.string(),
-  email: z
-    .string()
-    .trim()
-    .refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'Invalid email'),
+  mobile: optionalMobileSchema,
+  landline: optionalLandlineSchema,
+  email: optionalEmailSchema,
   address: z.string(),
   enquiryNo: z.string(),
   enquiryDate: z.string(),
@@ -363,6 +366,11 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
                       className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
                     />
                   </div>
+                  {errors.mobile ? (
+                    <p className="mt-1 text-[11px] text-red-600">
+                      {errors.mobile.message}
+                    </p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
@@ -373,6 +381,11 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
                     {...register('landline')}
                     className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
                   />
+                  {errors.landline ? (
+                    <p className="mt-1 text-[11px] text-red-600">
+                      {errors.landline.message}
+                    </p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
@@ -725,14 +738,9 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
           <AttachmentsPanel
             attachments={attachments}
             onAdd={(files) => {
-              const added = Array.from(files).map((f) => ({
-                id: `att-${Date.now()}-${f.name}`,
-                fileName: f.name,
-                fileSize: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-                uploadedAt: new Date().toISOString().slice(0, 10),
-                uploadedBy: 'ADMIN',
-              }));
-              setAttachments((prev) => [...added, ...prev]);
+              void filesToAttachmentEntries(files).then((added) => {
+                setAttachments((prev) => [...added, ...prev]);
+              });
             }}
             onDelete={(id) =>
               setAttachments((prev) => prev.filter((a) => a.id !== id))

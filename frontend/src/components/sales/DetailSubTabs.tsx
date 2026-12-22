@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Download,
-  Eye,
   FileUp,
   History,
   MessageSquarePlus,
@@ -27,7 +26,33 @@ export interface AttachmentEntry {
   fileSize: string;
   uploadedAt: string;
   uploadedBy: string;
+  dataUrl?: string;
   previewUrl?: string;
+}
+
+export async function filesToAttachmentEntries(
+  files: FileList | File[]
+): Promise<AttachmentEntry[]> {
+  const fileArray = Array.from(files);
+  const readAsDataUrl = (file: File): Promise<string | undefined> =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () =>
+        resolve(typeof reader.result === 'string' ? reader.result : undefined);
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(file);
+    });
+
+  return Promise.all(
+    fileArray.map(async (f, idx) => ({
+      id: `att-${Date.now()}-${idx}-${f.name}`,
+      fileName: f.name,
+      fileSize: `${Math.max(1, Math.round(f.size / 1024))} KB`,
+      uploadedAt: new Date().toISOString().slice(0, 10),
+      uploadedBy: 'ADMIN',
+      dataUrl: await readAsDataUrl(f),
+    }))
+  );
 }
 
 export interface HistoryAuditEntry {
@@ -170,7 +195,7 @@ export const ProgressUpdatesPanel: React.FC<ProgressUpdatesPanelProps> = ({
 
 interface AttachmentsPanelProps {
   attachments: AttachmentEntry[];
-  onAdd: (files: FileList) => void;
+  onAdd: (files: FileList | File[]) => void;
   onDelete: (id: string) => void;
   templateName?: string;
 }
@@ -183,7 +208,24 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
 }) => {
   const showToast = useToastStore((s) => s.showToast);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [previewItem, setPreviewItem] = useState<AttachmentEntry | null>(null);
+
+  const handleDownloadAttachment = (file: AttachmentEntry): void => {
+    const sourceUrl = file.dataUrl ?? file.previewUrl;
+    if (!sourceUrl) {
+      showToast(
+        `No file content stored for "${file.fileName}". Please re-upload and save.`,
+        'info'
+      );
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = sourceUrl;
+    link.download = file.fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast(`Downloaded ${file.fileName}`);
+  };
 
   const handleDownloadTemplate = (): void => {
     const blob = new Blob(['Reference,Description,Notes\n'], {
@@ -252,11 +294,11 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setPreviewItem(file)}
-                        className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-200"
+                        onClick={() => handleDownloadAttachment(file)}
+                        className="inline-flex items-center gap-1 rounded bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-200"
                       >
-                        <Eye className="h-3 w-3" />
-                        PREVIEW
+                        <Download className="h-3 w-3" />
+                        DOWNLOAD
                       </button>
                       <button
                         type="button"
@@ -296,8 +338,9 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
-                  if (e.dataTransfer.files.length > 0) {
-                    onAdd(e.dataTransfer.files);
+                  const droppedFiles = Array.from(e.dataTransfer.files);
+                  if (droppedFiles.length > 0) {
+                    onAdd(droppedFiles);
                     setIsUploadOpen(false);
                     showToast('Attachment(s) added.');
                   }
@@ -316,45 +359,18 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
                   multiple
                   className="hidden"
                   onChange={(e) => {
-                    if (e.target.files && e.target.files.length > 0) {
-                      onAdd(e.target.files);
+                    const selectedFiles = e.target.files
+                      ? Array.from(e.target.files)
+                      : [];
+                    if (selectedFiles.length > 0) {
+                      onAdd(selectedFiles);
+                      e.target.value = '';
                       setIsUploadOpen(false);
                       showToast('Attachment(s) added.');
                     }
                   }}
                 />
               </label>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {previewItem ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h4 className="text-xs font-bold text-slate-900">
-                Attachment Preview
-              </h4>
-              <button
-                type="button"
-                onClick={() => setPreviewItem(null)}
-                className="rounded p-1 text-slate-400 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="py-4 text-xs text-slate-600">
-              <p>
-                <strong>File:</strong> {previewItem.fileName}
-              </p>
-              <p className="mt-1">
-                <strong>Size:</strong> {previewItem.fileSize}
-              </p>
-              <p className="mt-1">
-                <strong>Uploaded:</strong> {previewItem.uploadedAt} by{' '}
-                {previewItem.uploadedBy}
-              </p>
             </div>
           </div>
         </div>

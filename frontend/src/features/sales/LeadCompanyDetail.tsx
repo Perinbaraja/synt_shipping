@@ -10,10 +10,17 @@ import {
   ProgressUpdateEntry,
   ProgressUpdatesPanel,
   QuickAddModal,
+  filesToAttachmentEntries,
 } from '../../components/sales/DetailSubTabs';
 import { MultiSelectDropdown } from '../../components/ui/MultiSelectDropdown';
 import { useTabStore } from '../../stores/useTabStore';
 import { useToastStore } from '../../stores/useToastStore';
+import {
+  getMobileError,
+  isValidEmail,
+  isValidLandline,
+  optionalPinCodeSchema,
+} from '../../utils/validation';
 import { MASTER_OPTIONS } from './salesMockData';
 import { LeadCompany, LeadContact } from './salesTypes';
 import { useLeads, useSaveLead } from './useSalesQueries';
@@ -39,7 +46,7 @@ const leadSchema = z.object({
   city: z.string(),
   state: z.string(),
   country: z.string(),
-  pinCode: z.string(),
+  pinCode: optionalPinCodeSchema,
 });
 
 type LeadFormValues = z.infer<typeof leadSchema>;
@@ -147,6 +154,30 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
   }, [isDirty, tabId, setTabDirty]);
 
   const onSubmit = async (values: LeadFormValues): Promise<void> => {
+    for (let i = 0; i < contacts.length; i += 1) {
+      const contact = contacts[i];
+      if (!contact) continue;
+      const mobileError = getMobileError(contact.mobile, contact.countryCode);
+      if (mobileError) {
+        showToast(`Contact row ${i + 1}: ${mobileError}.`, 'error');
+        return;
+      }
+      if (!isValidLandline(contact.phone)) {
+        showToast(
+          `Contact row ${i + 1}: Phone number must contain 6 to 15 digits.`,
+          'error'
+        );
+        return;
+      }
+      if (!isValidEmail(contact.email)) {
+        showToast(
+          `Contact row ${i + 1}: Please enter a valid email address.`,
+          'error'
+        );
+        return;
+      }
+    }
+
     const payload: LeadCompany = {
       id: existingLead?.id ?? `lead-${Date.now()}`,
       domesticOverseas: values.country === 'INDIA' ? 'DOMESTIC' : 'OVERSEAS',
@@ -512,6 +543,11 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
                     {...register('pinCode')}
                     className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
                   />
+                  {errors.pinCode ? (
+                    <p className="mt-1 text-[11px] text-red-600">
+                      {errors.pinCode.message}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -547,8 +583,14 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {contacts.map((c) => (
-                      <tr key={c.id}>
+                    {contacts.map((c) => {
+                      const activeCode = c.countryCode?.trim() || '+91';
+                      const mobileErr = getMobileError(c.mobile, activeCode);
+                      const phoneInvalid = !isValidLandline(c.phone);
+                      const emailInvalid = !isValidEmail(c.email);
+
+                      return (
+                      <tr key={c.id} className="align-top">
                         <td className="px-2 py-1.5">
                           <button
                             type="button"
@@ -585,7 +627,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
                         <td className="px-2 py-1.5">
                           <div className="flex gap-1">
                             <select
-                              value={c.countryCode}
+                              value={activeCode}
                               onChange={(e) =>
                                 updateContact(
                                   c.id,
@@ -602,23 +644,54 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
                             </select>
                             <input
                               type="tel"
+                              inputMode="numeric"
+                              maxLength={activeCode === '+91' ? 10 : 15}
                               value={c.mobile}
                               onChange={(e) =>
-                                updateContact(c.id, 'mobile', e.target.value)
+                                updateContact(
+                                  c.id,
+                                  'mobile',
+                                  e.target.value.replace(/\D/g, '')
+                                )
                               }
-                              className="w-28 rounded border border-slate-300 px-2 py-1 text-xs"
+                              placeholder={activeCode === '+91' ? '10 digits' : '7-15 digits'}
+                              className={`w-28 rounded border px-2 py-1 text-xs focus:outline-none ${
+                                mobileErr
+                                  ? 'border-red-500 bg-red-50/40'
+                                  : 'border-slate-300'
+                              }`}
                             />
                           </div>
+                          {mobileErr ? (
+                            <p className="mt-0.5 text-[10px] font-medium text-red-600">
+                              {mobileErr}
+                            </p>
+                          ) : null}
                         </td>
                         <td className="px-2 py-1.5">
                           <input
                             type="tel"
+                            inputMode="numeric"
+                            maxLength={15}
                             value={c.phone}
                             onChange={(e) =>
-                              updateContact(c.id, 'phone', e.target.value)
+                              updateContact(
+                                c.id,
+                                'phone',
+                                e.target.value.replace(/[^0-9+\s()-]/g, '')
+                              )
                             }
-                            className="w-28 rounded border border-slate-300 px-2 py-1 text-xs"
+                            className={`w-28 rounded border px-2 py-1 text-xs focus:outline-none ${
+                              phoneInvalid
+                                ? 'border-red-500 bg-red-50/40'
+                                : 'border-slate-300'
+                            }`}
                           />
+                          {phoneInvalid ? (
+                            <p className="mt-0.5 text-[10px] font-medium text-red-600">
+                              6 to 15 digits
+                            </p>
+                          ) : null}
                         </td>
                         <td className="px-2 py-1.5">
                           <input
@@ -627,8 +700,17 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
                             onChange={(e) =>
                               updateContact(c.id, 'email', e.target.value)
                             }
-                            className="w-40 rounded border border-slate-300 px-2 py-1 text-xs"
+                            className={`w-40 rounded border px-2 py-1 text-xs focus:outline-none ${
+                              emailInvalid
+                                ? 'border-red-500 bg-red-50/40'
+                                : 'border-slate-300'
+                            }`}
                           />
+                          {emailInvalid ? (
+                            <p className="mt-0.5 text-[10px] font-medium text-red-600">
+                              Invalid email
+                            </p>
+                          ) : null}
                         </td>
                         <td className="px-2 py-1.5">
                           <input
@@ -651,7 +733,8 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
                           />
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -675,14 +758,9 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
           <AttachmentsPanel
             attachments={attachments}
             onAdd={(files) => {
-              const added = Array.from(files).map((f) => ({
-                id: `att-${Date.now()}-${f.name}`,
-                fileName: f.name,
-                fileSize: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-                uploadedAt: new Date().toISOString().slice(0, 10),
-                uploadedBy: 'ADMIN',
-              }));
-              setAttachments((prev) => [...added, ...prev]);
+              void filesToAttachmentEntries(files).then((added) => {
+                setAttachments((prev) => [...added, ...prev]);
+              });
             }}
             onDelete={(id) =>
               setAttachments((prev) => prev.filter((a) => a.id !== id))

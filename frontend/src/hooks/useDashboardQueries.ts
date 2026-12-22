@@ -27,6 +27,6 @@ export function useDashboardQueueQuery({
     queryKey: dashboardKeys.queue(endpointKey, financialYear),
     queryFn: () => dashboardService.fetchQueueRows(endpointKey, financialYear),
     enabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 }

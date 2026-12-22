@@ -10,10 +10,16 @@ import {
   ProgressUpdateEntry,
   ProgressUpdatesPanel,
   QuickAddModal,
+  filesToAttachmentEntries,
 } from '../../components/sales/DetailSubTabs';
 import { MultiSelectDropdown } from '../../components/ui/MultiSelectDropdown';
 import { useTabStore } from '../../stores/useTabStore';
 import { useToastStore } from '../../stores/useToastStore';
+import {
+  optionalEmailSchema,
+  optionalLandlineSchema,
+  optionalMobileSchema,
+} from '../../utils/validation';
 import { MASTER_OPTIONS } from './salesMockData';
 import { QuotationChargeLine, QuotationRecord } from './salesTypes';
 import { useLeads, useQuotations, useSaveQuotation } from './useSalesQueries';
@@ -23,11 +29,11 @@ const quotationSchema = z.object({
   company: z.string().trim().min(1, 'Company is required'),
   branch: z.string(),
   contactName: z.string(),
-  email: z.string(),
+  email: optionalEmailSchema,
   designation: z.string(),
   mobileCountryCode: z.string(),
-  mobile: z.string(),
-  landline: z.string(),
+  mobile: optionalMobileSchema,
+  landline: optionalLandlineSchema,
   address: z.string(),
   quotationNo: z.string(),
   quotationDate: z.string(),
@@ -388,6 +394,11 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                     {...register('email')}
                     className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
                   />
+                  {errors.email ? (
+                    <p className="mt-1 text-[11px] text-red-600">
+                      {errors.email.message}
+                    </p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
@@ -408,6 +419,11 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                     {...register('mobile')}
                     className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
                   />
+                  {errors.mobile ? (
+                    <p className="mt-1 text-[11px] text-red-600">
+                      {errors.mobile.message}
+                    </p>
+                  ) : null}
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
@@ -418,6 +434,11 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                     {...register('landline')}
                     className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
                   />
+                  {errors.landline ? (
+                    <p className="mt-1 text-[11px] text-red-600">
+                      {errors.landline.message}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="sm:col-span-2 lg:col-span-4">
                   <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
@@ -971,14 +992,9 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
           <AttachmentsPanel
             attachments={attachments}
             onAdd={(files) => {
-              const added = Array.from(files).map((f) => ({
-                id: `att-${Date.now()}-${f.name}`,
-                fileName: f.name,
-                fileSize: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-                uploadedAt: new Date().toISOString().slice(0, 10),
-                uploadedBy: 'ADMIN',
-              }));
-              setAttachments((prev) => [...added, ...prev]);
+              void filesToAttachmentEntries(files).then((added) => {
+                setAttachments((prev) => [...added, ...prev]);
+              });
             }}
             onDelete={(id) =>
               setAttachments((prev) => prev.filter((a) => a.id !== id))

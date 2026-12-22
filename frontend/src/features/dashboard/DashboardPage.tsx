@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar, ClipboardList, Milestone } from 'lucide-react';
 import {
   ACCOUNTS_QUEUES,
@@ -10,6 +10,9 @@ import {
 } from '../../config/dashboardConfig';
 import { FINANCIAL_YEARS, FinancialYear } from '../../config/themeConfig';
 import { useTenant } from '../../hooks/useTenant';
+import { dashboardKeys } from '../../hooks/useDashboardQueries';
+import { queryClient } from '../../lib/queryClient';
+import { dashboardService } from '../../services/dashboardService';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { AccordionSection } from './AccordionSection';
 import { DashboardSectionTable } from './DashboardSectionTable';
@@ -25,10 +28,7 @@ export const DashboardPage: React.FC = () => {
   const setFinancialYear = useThemeStore((s) => s.setFinancialYear);
 
   const [viewMode, setViewMode] = useState<DashboardViewMode>('detail');
-  const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({
-    'cat-sales': true,
-    'sales-expired-followups': true,
-  });
+  const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
   const [printModalState, setPrintModalState] = useState<{
     isOpen: boolean;
     quotationNo?: string;
@@ -37,6 +37,18 @@ export const DashboardPage: React.FC = () => {
   const toggleAccordion = (key: string): void => {
     setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  useEffect(() => {
+    if (!openAccordions['cat-sales']) return;
+    SALES_QUEUES.forEach((queue) => {
+      void queryClient.prefetchQuery({
+        queryKey: dashboardKeys.queue(queue.endpointKey, financialYear),
+        queryFn: () =>
+          dashboardService.fetchQueueRows(queue.endpointKey, financialYear),
+        staleTime: 5 * 60_000,
+      });
+    });
+  }, [openAccordions, financialYear]);
 
   const bannerCompanyName =
     tenant?.name && tenant.name !== 'SYNT SHIPPING'

@@ -11,6 +11,11 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import {
+  isValidEmail,
+  isValidLandline,
+  isValidMobile,
+} from '../../utils/validation';
 
 interface ModalBaseProps {
   isOpen: boolean;
@@ -46,6 +51,8 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
   const [otpInput, setOtpInput] = useState('');
   const [mobileVerified, setMobileVerified] = useState(false);
 
+  const [profileError, setProfileError] = useState<string | null>(null);
+
   useEffect(() => {
     if (user && isOpen) {
       const parts = user.name.trim().split(/\s+/);
@@ -54,11 +61,26 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
       setEmailUsername(user.email);
       setDesignation(user.role);
       setSaveMessage(null);
+      setProfileError(null);
       setEmailTestStatus(null);
     }
   }, [user, isOpen]);
 
   const handleSave = (): void => {
+    setSaveMessage(null);
+    if (!isValidEmail(emailUsername)) {
+      setProfileError('Please enter a valid email address.');
+      return;
+    }
+    if (!isValidLandline(landline)) {
+      setProfileError('Landline must contain 6 to 15 digits.');
+      return;
+    }
+    if (!isValidMobile(mobileNumber)) {
+      setProfileError('Mobile number must contain 7 to 15 digits.');
+      return;
+    }
+    setProfileError(null);
     setSaveMessage('Profile preferences saved.');
   };
 
@@ -241,6 +263,11 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    if (!mobileNumber.trim() || !isValidMobile(mobileNumber)) {
+                      setProfileError('Enter a valid 7 to 15 digit mobile number before OTP verification.');
+                      return;
+                    }
+                    setProfileError(null);
                     setOtpInput('');
                     setIsOtpOpen(true);
                   }}
@@ -249,6 +276,11 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
                   {mobileVerified ? 'Verified ✓' : 'Verify OTP'}
                 </button>
               </div>
+              {profileError ? (
+                <p className="mt-1.5 text-[11px] font-medium text-red-600">
+                  {profileError}
+                </p>
+              ) : null}
             </div>
           </div>
         </div>

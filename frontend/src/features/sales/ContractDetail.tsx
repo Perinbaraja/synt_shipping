@@ -7,6 +7,7 @@ import {
   AttachmentEntry,
   AttachmentsPanel,
   HistoryAuditPanel,
+  filesToAttachmentEntries,
 } from '../../components/sales/DetailSubTabs';
 import { useTabStore } from '../../stores/useTabStore';
 import { useToastStore } from '../../stores/useToastStore';
@@ -428,14 +429,9 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
           <AttachmentsPanel
             attachments={attachments}
             onAdd={(files) => {
-              const added = Array.from(files).map((f) => ({
-                id: `att-${Date.now()}-${f.name}`,
-                fileName: f.name,
-                fileSize: `${Math.max(1, Math.round(f.size / 1024))} KB`,
-                uploadedAt: new Date().toISOString().slice(0, 10),
-                uploadedBy: 'ADMIN',
-              }));
-              setAttachments((prev) => [...added, ...prev]);
+              void filesToAttachmentEntries(files).then((added) => {
+                setAttachments((prev) => [...added, ...prev]);
+              });
             }}
             onDelete={(id) =>
               setAttachments((prev) => prev.filter((a) => a.id !== id))

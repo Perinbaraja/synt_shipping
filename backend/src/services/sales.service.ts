@@ -497,49 +497,179 @@ class SalesService {
     const today = new Date().toISOString().slice(0, 10);
 
     switch (queueKey) {
-      case 'upcoming-followups': {
-        const rows = await prisma.callActivity.findMany({
-          where: { tenantId, followupDate: { gte: today } },
-          orderBy: { followupDate: 'asc' },
-          take: 50,
-        });
-        return rows.map((r) => ({
-          id: r.id,
-          module: r.module,
-          followupDetails: r.name,
-          followType: r.followType,
-          contactPerson: r.contactPerson,
-          contactPersonEmail: '',
-          contactPersonMobile: r.mobile,
-          callDate: r.callDate,
-          inTime: '',
-          outTime: '',
-          nextFollowupDate: r.followupDate,
-          callActivity: r.remarks,
-          nextAction: r.nextAction,
-        }));
-      }
+      case 'upcoming-followups':
       case 'expired-followups': {
-        const rows = await prisma.callActivity.findMany({
-          where: { tenantId, followupDate: { lt: today, not: '' } },
-          orderBy: { followupDate: 'desc' },
-          take: 50,
+        const isUpcoming = queueKey === 'upcoming-followups';
+        const dateFilter = isUpcoming ? { gte: today } : { lt: today, not: '' };
+
+        const [callRows, leadRows, enquiryRows, quotationRows] =
+          await Promise.all([
+            prisma.callActivity.findMany({
+              where: { tenantId, followupDate: dateFilter },
+              orderBy: { followupDate: isUpcoming ? 'asc' : 'desc' },
+              take: 50,
+            }),
+            prisma.leadCompany.findMany({
+              where: { tenantId, nextFollowupDate: dateFilter },
+              orderBy: { nextFollowupDate: isUpcoming ? 'asc' : 'desc' },
+              select: {
+                id: true,
+                companyName: true,
+                leadSource: true,
+                salesContact: true,
+                createdDate: true,
+                nextFollowupDate: true,
+                prospect: true,
+                status: true,
+                contacts: true,
+                progressUpdates: true,
+              },
+              take: 50,
+            }),
+            prisma.enquiry.findMany({
+              where: { tenantId, financialYear },
+              orderBy: { updatedAt: 'desc' },
+              select: {
+                id: true,
+                enquiryNo: true,
+                enquiryDate: true,
+                company: true,
+                contactName: true,
+                email: true,
+                mobile: true,
+                status: true,
+                progressUpdates: true,
+              },
+              take: 50,
+            }),
+            prisma.quotation.findMany({
+              where: { tenantId, financialYear },
+              orderBy: { updatedAt: 'desc' },
+              select: {
+                id: true,
+                quotationNo: true,
+                quotationDate: true,
+                company: true,
+                contactName: true,
+                email: true,
+                mobile: true,
+                status: true,
+                progressUpdates: true,
+              },
+              take: 50,
+            }),
+          ]);
+
+        const matchesDate = (dateStr: string): boolean => {
+          if (!dateStr) return false;
+          return isUpcoming ? dateStr >= today : dateStr < today;
+        };
+
+        const items: Record<string, unknown>[] = [];
+
+        callRows.forEach((r) => {
+          items.push({
+            id: r.id,
+            module: r.module,
+            followupDetails: r.name,
+            followType: r.followType,
+            contactPerson: r.contactPerson,
+            contactPersonEmail: '',
+            contactPersonMobile: r.mobile,
+            callDate: r.callDate,
+            inTime: '',
+            outTime: '',
+            nextFollowupDate: r.followupDate,
+            callActivity: r.remarks,
+            nextAction: r.nextAction,
+          });
         });
-        return rows.map((r) => ({
-          id: r.id,
-          module: r.module,
-          followupDetails: r.name,
-          followType: r.followType,
-          contactPerson: r.contactPerson,
-          contactPersonEmail: '',
-          contactPersonMobile: r.mobile,
-          callDate: r.callDate,
-          inTime: '',
-          outTime: '',
-          nextFollowupDate: r.followupDate,
-          callActivity: r.remarks,
-          nextAction: r.nextAction,
-        }));
+
+        leadRows.forEach((l) => {
+          const contacts = Array.isArray(l.contacts)
+            ? (l.contacts as Record<string, unknown>[])
+            : [];
+          const primaryContact =
+            contacts.find((c) => Boolean(c.keyPerson)) ?? contacts[0] ?? {};
+          const updates = Array.isArray(l.progressUpdates)
+            ? (l.progressUpdates as Record<string, unknown>[])
+            : [];
+          const latestUpdate = updates[0];
+
+          items.push({
+            id: `lead-${l.id}`,
+            module: 'LEAD COMPANY',
+            followupDetails: l.companyName,
+            followType: String(latestUpdate?.callType ?? l.leadSource ?? 'FOLLOWUP'),
+            contactPerson: String(primaryContact.name ?? l.salesContact ?? ''),
+            contactPersonEmail: String(primaryContact.email ?? ''),
+            contactPersonMobile: String(primaryContact.mobile ?? ''),
+            callDate: String(latestUpdate?.date ?? l.createdDate ?? ''),
+            inTime: '',
+            outTime: '',
+            nextFollowupDate: l.nextFollowupDate,
+            callActivity: String(latestUpdate?.remarks ?? l.prospect ?? ''),
+            nextAction: String(l.status ?? 'OPEN'),
+          });
+        });
+
+        enquiryRows.forEach((e) => {
+          const updates = Array.isArray(e.progressUpdates)
+            ? (e.progressUpdates as Record<string, unknown>[])
+            : [];
+          updates.forEach((u, idx) => {
+            const nextDate = String(u.nextFollowupDate ?? '').trim();
+            if (!matchesDate(nextDate)) return;
+            items.push({
+              id: `enq-${e.id}-${idx}`,
+              module: 'ENQUIRY',
+              followupDetails: `${e.enquiryNo} - ${e.company}`,
+              followType: String(u.callType ?? 'CALL'),
+              contactPerson: e.contactName,
+              contactPersonEmail: e.email,
+              contactPersonMobile: e.mobile,
+              callDate: String(u.date ?? e.enquiryDate),
+              inTime: '',
+              outTime: '',
+              nextFollowupDate: nextDate,
+              callActivity: String(u.remarks ?? ''),
+              nextAction: e.status,
+            });
+          });
+        });
+
+        quotationRows.forEach((q) => {
+          const updates = Array.isArray(q.progressUpdates)
+            ? (q.progressUpdates as Record<string, unknown>[])
+            : [];
+          updates.forEach((u, idx) => {
+            const nextDate = String(u.nextFollowupDate ?? '').trim();
+            if (!matchesDate(nextDate)) return;
+            items.push({
+              id: `qtn-${q.id}-${idx}`,
+              module: 'QUOTATION',
+              followupDetails: `${q.quotationNo} - ${q.company}`,
+              followType: String(u.callType ?? 'CALL'),
+              contactPerson: q.contactName,
+              contactPersonEmail: q.email,
+              contactPersonMobile: q.mobile,
+              callDate: String(u.date ?? q.quotationDate),
+              inTime: '',
+              outTime: '',
+              nextFollowupDate: nextDate,
+              callActivity: String(u.remarks ?? ''),
+              nextAction: q.status,
+            });
+          });
+        });
+
+        items.sort((a, b) => {
+          const da = String(a.nextFollowupDate ?? '');
+          const db = String(b.nextFollowupDate ?? '');
+          return isUpcoming ? da.localeCompare(db) : db.localeCompare(da);
+        });
+
+        return items.slice(0, 50);
       }
       case 'enquiry-upcoming-cutoff':
       case 'enquiry-expired-cutoff': {
@@ -551,6 +681,16 @@ class SalesService {
               queueKey === 'enquiry-upcoming-cutoff'
                 ? { gte: today }
                 : { lt: today, not: '' },
+          },
+          select: {
+            id: true,
+            enquiryNo: true,
+            enquiryDate: true,
+            company: true,
+            cutoffDate: true,
+            contactName: true,
+            email: true,
+            mobile: true,
           },
           take: 50,
         });
@@ -568,6 +708,17 @@ class SalesService {
       case 'enquiry-pending-quote': {
         const rows = await prisma.enquiry.findMany({
           where: { tenantId, financialYear, quotationSent: 'NO' },
+          select: {
+            id: true,
+            enquiryNo: true,
+            enquiryDate: true,
+            company: true,
+            branch: true,
+            enquiryProspect: true,
+            shipmentType: true,
+            originPort: true,
+            destinationPort: true,
+          },
           take: 50,
         });
         return rows.map((e) => ({
@@ -585,6 +736,16 @@ class SalesService {
       case 'quotation-pending-finalize': {
         const rows = await prisma.quotation.findMany({
           where: { tenantId, financialYear },
+          select: {
+            id: true,
+            quotationNo: true,
+            quotationDate: true,
+            shipmentType: true,
+            company: true,
+            branch: true,
+            originPort: true,
+            destinationPort: true,
+          },
           take: 50,
         });
         return rows.map((q) => ({
