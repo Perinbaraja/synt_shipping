@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar, ClipboardList, Milestone } from 'lucide-react';
 import {
   ACCOUNTS_QUEUES,
@@ -9,7 +9,10 @@ import {
   SALES_QUEUES,
 } from '../../config/dashboardConfig';
 import { FINANCIAL_YEARS, FinancialYear } from '../../config/themeConfig';
+import { dashboardKeys } from '../../hooks/useDashboardQueries';
 import { useTenant } from '../../hooks/useTenant';
+import { queryClient } from '../../lib/queryClient';
+import { dashboardService } from '../../services/dashboardService';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { AccordionSection } from './AccordionSection';
 import { DashboardSectionTable } from './DashboardSectionTable';
@@ -34,6 +37,31 @@ export const DashboardPage: React.FC = () => {
   const toggleAccordion = (key: string): void => {
     setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  useEffect(() => {
+    let active = true;
+    void queryClient
+      .fetchQuery({
+        queryKey: [...dashboardKeys.queues(), 'sales-batch', financialYear],
+        queryFn: () => dashboardService.fetchAllSalesQueues(financialYear),
+        staleTime: 5 * 60_000,
+      })
+      .then((batch) => {
+        if (!active) return;
+        Object.entries(batch).forEach(([endpointKey, rows]) => {
+          queryClient.setQueryData(
+            dashboardKeys.queue(endpointKey, financialYear),
+            rows
+          );
+        });
+      })
+      .catch(() => {
+        // Individual accordion queries still fall back cleanly on error.
+      });
+    return () => {
+      active = false;
+    };
+  }, [financialYear]);
 
   const bannerCompanyName =
     tenant?.name && tenant.name !== 'SYNT SHIPPING'

@@ -6,6 +6,10 @@ const router = Router();
 
 router.use(authenticate);
 
+router.get('/queues/sales', (req, res, next) =>
+  salesController.getAllDashboardSalesQueues(req, res, next)
+);
+
 router.get('/queues/sales/:queueKey', (req, res, next) =>
   salesController.getDashboardSalesQueue(req, res, next)
 );

@@ -5,6 +5,33 @@ import { tenantService } from '../services/tenant.service';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors';
 import { verifyAccessToken } from '../utils/jwt';
 import { toPublicUser } from '../utils/userMapper';
+import { PublicUser } from '../types/auth.types';
+
+const AUTH_USER_CACHE_TTL_MS = 60_000;
+const authUserCache = new Map<string, { user: PublicUser; expiresAt: number }>();
+
+async function getCachedActiveUser(userId: string): Promise<PublicUser | null> {
+  const now = Date.now();
+  const cached = authUserCache.get(userId);
+  if (cached && cached.expiresAt > now) {
+    return cached.user;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+  if (!user || !user.isActive) {
+    authUserCache.delete(userId);
+    return null;
+  }
+
+  const publicUser = toPublicUser(user);
+  authUserCache.set(userId, {
+    user: publicUser,
+    expiresAt: now + AUTH_USER_CACHE_TTL_MS,
+  });
+  return publicUser;
+}
 
 export async function authenticate(
   req: Request,
@@ -35,29 +62,32 @@ export async function authenticate(
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: payload.sub },
-    });
+    const headerDomain = req.headers['x-tenant-domain'];
+    const domainStr =
+      typeof headerDomain === 'string' && headerDomain.trim()
+        ? headerDomain.trim()
+        : null;
 
-    if (!user || !user.isActive || user.tenantId !== payload.tenantId) {
+    const [user, tenant] = await Promise.all([
+      getCachedActiveUser(payload.sub),
+      domainStr ? tenantService.getTenantConfigByDomain(domainStr) : Promise.resolve(null),
+    ]);
+
+    if (!user || user.tenantId !== payload.tenantId) {
       throw new UnauthorizedError(
         'User account is unavailable or inactive',
         'ACCOUNT_INACTIVE'
       );
     }
 
-    const headerDomain = req.headers['x-tenant-domain'];
-    if (typeof headerDomain === 'string' && headerDomain.trim()) {
-      const tenant = await tenantService.getTenantConfigByDomain(headerDomain);
-      if (user.tenantId !== tenant.id) {
-        throw new UnauthorizedError(
-          'Session does not belong to this tenant domain',
-          'TENANT_MISMATCH'
-        );
-      }
+    if (tenant && user.tenantId !== tenant.id) {
+      throw new UnauthorizedError(
+        'Session does not belong to this tenant domain',
+        'TENANT_MISMATCH'
+      );
     }
 
-    req.user = toPublicUser(user);
+    req.user = user;
     next();
   } catch (error) {
     next(error);

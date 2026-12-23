@@ -783,6 +783,273 @@ class SalesService {
     }
   }
 
+  async getAllDashboardSalesQueues(
+    tenantId: string,
+    financialYear: string
+  ): Promise<Record<string, Record<string, unknown>[]>> {
+    const today = new Date().toISOString().slice(0, 10);
+
+    const [callRows, leadRows, enquiryRows, quotationRows] = await Promise.all([
+      prisma.callActivity.findMany({
+        where: { tenantId, followupDate: { not: '' } },
+        take: 100,
+      }),
+      prisma.leadCompany.findMany({
+        where: { tenantId, nextFollowupDate: { not: '' } },
+        select: {
+          id: true,
+          companyName: true,
+          leadSource: true,
+          salesContact: true,
+          createdDate: true,
+          nextFollowupDate: true,
+          prospect: true,
+          status: true,
+          contacts: true,
+          progressUpdates: true,
+        },
+        take: 100,
+      }),
+      prisma.enquiry.findMany({
+        where: { tenantId, financialYear },
+        orderBy: { updatedAt: 'desc' },
+        select: {
+          id: true,
+          enquiryNo: true,
+          enquiryDate: true,
+          cutoffDate: true,
+          company: true,
+          branch: true,
+          contactName: true,
+          email: true,
+          mobile: true,
+          enquiryProspect: true,
+          quotationSent: true,
+          shipmentType: true,
+          originPort: true,
+          destinationPort: true,
+          status: true,
+          progressUpdates: true,
+        },
+        take: 100,
+      }),
+      prisma.quotation.findMany({
+        where: { tenantId, financialYear },
+        orderBy: { updatedAt: 'desc' },
+        select: {
+          id: true,
+          quotationNo: true,
+          quotationDate: true,
+          shipmentType: true,
+          company: true,
+          branch: true,
+          contactName: true,
+          email: true,
+          mobile: true,
+          originPort: true,
+          destinationPort: true,
+          status: true,
+          progressUpdates: true,
+        },
+        take: 100,
+      }),
+    ]);
+
+    const upcomingFollowups: Record<string, unknown>[] = [];
+    const expiredFollowups: Record<string, unknown>[] = [];
+
+    const pushFollowup = (dateStr: string, item: Record<string, unknown>) => {
+      if (!dateStr) return;
+      if (dateStr >= today) upcomingFollowups.push(item);
+      else expiredFollowups.push(item);
+    };
+
+    callRows.forEach((r) => {
+      pushFollowup(r.followupDate, {
+        id: r.id,
+        recordId: r.id,
+        targetModuleKey: 'SALES_CALL_ACTIVITY',
+        module: r.module,
+        followupDetails: r.name,
+        followType: r.followType,
+        contactPerson: r.contactPerson,
+        contactPersonEmail: '',
+        contactPersonMobile: r.mobile,
+        callDate: r.callDate,
+        inTime: '',
+        outTime: '',
+        nextFollowupDate: r.followupDate,
+        callActivity: r.remarks,
+        nextAction: r.nextAction,
+      });
+    });
+
+    leadRows.forEach((l) => {
+      const contacts = Array.isArray(l.contacts)
+        ? (l.contacts as Record<string, unknown>[])
+        : [];
+      const primaryContact =
+        contacts.find((c) => Boolean(c.keyPerson)) ?? contacts[0] ?? {};
+      const updates = Array.isArray(l.progressUpdates)
+        ? (l.progressUpdates as Record<string, unknown>[])
+        : [];
+      const latestUpdate = updates[0];
+
+      pushFollowup(l.nextFollowupDate, {
+        id: `lead-${l.id}`,
+        recordId: l.id,
+        targetModuleKey: 'LEADCOMPANY_DETAIL',
+        module: 'LEAD COMPANY',
+        followupDetails: l.companyName,
+        followType: String(latestUpdate?.callType ?? l.leadSource ?? 'FOLLOWUP'),
+        contactPerson: String(primaryContact.name ?? l.salesContact ?? ''),
+        contactPersonEmail: String(primaryContact.email ?? ''),
+        contactPersonMobile: String(primaryContact.mobile ?? ''),
+        callDate: String(latestUpdate?.date ?? l.createdDate ?? ''),
+        inTime: '',
+        outTime: '',
+        nextFollowupDate: l.nextFollowupDate,
+        callActivity: String(latestUpdate?.remarks ?? l.prospect ?? ''),
+        nextAction: String(l.status ?? 'OPEN'),
+      });
+    });
+
+    enquiryRows.forEach((e) => {
+      const updates = Array.isArray(e.progressUpdates)
+        ? (e.progressUpdates as Record<string, unknown>[])
+        : [];
+      updates.forEach((u, idx) => {
+        const nextDate = String(u.nextFollowupDate ?? '').trim();
+        pushFollowup(nextDate, {
+          id: `enq-${e.id}-${idx}`,
+          recordId: e.id,
+          targetModuleKey: 'ENQUIRY_DETAIL',
+          module: 'ENQUIRY',
+          followupDetails: `${e.enquiryNo} - ${e.company}`,
+          followType: String(u.callType ?? 'CALL'),
+          contactPerson: e.contactName,
+          contactPersonEmail: e.email,
+          contactPersonMobile: e.mobile,
+          callDate: String(u.date ?? e.enquiryDate),
+          inTime: '',
+          outTime: '',
+          nextFollowupDate: nextDate,
+          callActivity: String(u.remarks ?? ''),
+          nextAction: e.status,
+        });
+      });
+    });
+
+    quotationRows.forEach((q) => {
+      const updates = Array.isArray(q.progressUpdates)
+        ? (q.progressUpdates as Record<string, unknown>[])
+        : [];
+      updates.forEach((u, idx) => {
+        const nextDate = String(u.nextFollowupDate ?? '').trim();
+        pushFollowup(nextDate, {
+          id: `qtn-${q.id}-${idx}`,
+          recordId: q.id,
+          targetModuleKey: 'QUOTATION_DETAIL',
+          module: 'QUOTATION',
+          followupDetails: `${q.quotationNo} - ${q.company}`,
+          followType: String(u.callType ?? 'CALL'),
+          contactPerson: q.contactName,
+          contactPersonEmail: q.email,
+          contactPersonMobile: q.mobile,
+          callDate: String(u.date ?? q.quotationDate),
+          inTime: '',
+          outTime: '',
+          nextFollowupDate: nextDate,
+          callActivity: String(u.remarks ?? ''),
+          nextAction: q.status,
+        });
+      });
+    });
+
+    upcomingFollowups.sort((a, b) =>
+      String(a.nextFollowupDate ?? '').localeCompare(String(b.nextFollowupDate ?? ''))
+    );
+    expiredFollowups.sort((a, b) =>
+      String(b.nextFollowupDate ?? '').localeCompare(String(a.nextFollowupDate ?? ''))
+    );
+
+    const enquiryUpcomingCutoff = enquiryRows
+      .filter((e) => e.cutoffDate && e.cutoffDate >= today)
+      .slice(0, 50)
+      .map((e) => ({
+        id: e.id,
+        recordId: e.id,
+        targetModuleKey: 'ENQUIRY_DETAIL',
+        enquiryNo: e.enquiryNo,
+        enquiryDate: e.enquiryDate,
+        customerName: e.company,
+        enquiryCutoffDate: e.cutoffDate,
+        contactPerson: e.contactName,
+        contactPersonEmail: e.email,
+        contactPersonMobile: e.mobile,
+      }));
+
+    const enquiryExpiredCutoff = enquiryRows
+      .filter((e) => e.cutoffDate && e.cutoffDate < today)
+      .slice(0, 50)
+      .map((e) => ({
+        id: e.id,
+        recordId: e.id,
+        targetModuleKey: 'ENQUIRY_DETAIL',
+        enquiryNo: e.enquiryNo,
+        enquiryDate: e.enquiryDate,
+        customerName: e.company,
+        enquiryCutoffDate: e.cutoffDate,
+        contactPerson: e.contactName,
+        contactPersonEmail: e.email,
+        contactPersonMobile: e.mobile,
+      }));
+
+    const enquiryPendingQuote = enquiryRows
+      .filter((e) => e.quotationSent === 'NO')
+      .slice(0, 50)
+      .map((e) => ({
+        id: e.id,
+        recordId: e.id,
+        targetModuleKey: 'ENQUIRY_DETAIL',
+        enquiryNo: e.enquiryNo,
+        enquiryDate: e.enquiryDate,
+        customer: e.company,
+        branch: e.branch,
+        prospect: e.enquiryProspect,
+        shipmentDetails: `${e.shipmentType} | ${e.originPort} -> ${e.destinationPort}`,
+      }));
+
+    const mappedQuotations = quotationRows.slice(0, 50).map((q) => ({
+      id: q.id,
+      recordId: q.id,
+      targetModuleKey: 'QUOTATION_DETAIL',
+      quotationNo: q.quotationNo,
+      quotationDate: q.quotationDate,
+      enquiryNo: '',
+      versionNo: 'V1',
+      versionDate: q.quotationDate,
+      amount: '0.00',
+      shipmentType: q.shipmentType,
+      customer: q.company,
+      branch: q.branch,
+      origin: q.originPort,
+      destination: q.destinationPort,
+      shipmentDetails: `${q.shipmentType} | ${q.originPort} -> ${q.destinationPort}`,
+    }));
+
+    return {
+      'sales/upcoming-followups': upcomingFollowups.slice(0, 50),
+      'sales/expired-followups': expiredFollowups.slice(0, 50),
+      'sales/enquiry-upcoming-cutoff': enquiryUpcomingCutoff,
+      'sales/enquiry-expired-cutoff': enquiryExpiredCutoff,
+      'sales/enquiry-pending-quote': enquiryPendingQuote,
+      'sales/quotations-in-progress': mappedQuotations,
+      'sales/quotation-pending-approval': mappedQuotations,
+      'sales/quotation-pending-finalize': mappedQuotations,
+    };
+  }
+
   async updateQuotationStatus(
     tenantId: string,
     id: string,

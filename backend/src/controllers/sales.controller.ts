@@ -313,6 +313,32 @@ export class SalesController {
     }
   }
 
+  async getAllDashboardSalesQueues(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const tenantId = requireTenantId(req);
+      const financialYear =
+        typeof req.query.financialYear === 'string'
+          ? req.query.financialYear
+          : '2026-27';
+
+      const data = await salesService.getAllDashboardSalesQueues(
+        tenantId,
+        financialYear
+      );
+      res.status(200).json({
+        success: true,
+        message: 'All sales dashboard queues retrieved',
+        data,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getDashboardSalesQueue(
     req: Request,
     res: Response,

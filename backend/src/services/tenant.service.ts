@@ -4,14 +4,21 @@ import { BadRequestError, NotFoundError } from '../utils/errors';
 import { normalizeDomain } from '../utils/domain';
 
 const CORS_CACHE_TTL_MS = 60_000;
+const TENANT_CONFIG_CACHE_TTL_MS = 5 * 60_000;
 
 interface CachedDomainEntry {
   allowed: boolean;
   expiresAt: number;
 }
 
+interface CachedTenantEntry {
+  config: PublicTenantConfig;
+  expiresAt: number;
+}
+
 class TenantService {
   private readonly corsDomainCache = new Map<string, CachedDomainEntry>();
+  private readonly tenantConfigCache = new Map<string, CachedTenantEntry>();
 
   async getTenantConfigByDomain(
     rawDomain: string
@@ -22,6 +29,12 @@ class TenantService {
         'A valid domain is required to resolve tenant configuration.',
         'INVALID_DOMAIN'
       );
+    }
+
+    const now = Date.now();
+    const cached = this.tenantConfigCache.get(domain);
+    if (cached && cached.expiresAt > now) {
+      return cached.config;
     }
 
     const tenant = await prisma.tenant.findUnique({
@@ -41,6 +54,11 @@ class TenantService {
         'TENANT_NOT_FOUND'
       );
     }
+
+    this.tenantConfigCache.set(domain, {
+      config: tenant,
+      expiresAt: now + TENANT_CONFIG_CACHE_TTL_MS,
+    });
 
     return tenant;
   }

@@ -53,6 +53,17 @@ const FALLBACK_QUEUE_DATA: Record<string, DashboardRow[]> = {
 };
 
 export const dashboardService = {
+  async fetchAllSalesQueues(
+    financialYear: FinancialYear
+  ): Promise<Record<string, DashboardRow[]>> {
+    const response = await apiClient.get<
+      ApiSuccessResponse<Record<string, DashboardRow[]>>
+    >('/dashboard/queues/sales', {
+      params: { financialYear },
+    });
+    return response.data.data;
+  },
+
   async fetchQueueRows(
     endpointKey: string,
     financialYear: FinancialYear
