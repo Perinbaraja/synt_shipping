@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { AutoTranslator } from './AutoTranslator';
 import { MainNavbar } from './MainNavbar';
 import { QuickSearchModal } from './QuickSearchModal';
 import { ThemeSwitcher } from './ThemeSwitcher';
@@ -31,6 +32,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <ThemeSwitcher />
       <QuickSearchModal />
       <ToastContainer />
+      <AutoTranslator />
     </div>
   );
 };
