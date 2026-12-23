@@ -11,6 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { authService } from '../../services/authService';
+import { useAuthStore } from '../../stores/authStore';
 import {
   isValidEmail,
   isValidLandline,
@@ -52,6 +54,7 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
   const [mobileVerified, setMobileVerified] = useState(false);
 
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   useEffect(() => {
     if (user && isOpen) {
@@ -66,8 +69,12 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
     }
   }, [user, isOpen]);
 
-  const handleSave = (): void => {
+  const handleSave = async (): Promise<void> => {
     setSaveMessage(null);
+    if (!firstName.trim()) {
+      setProfileError('First Name is required.');
+      return;
+    }
     if (!isValidEmail(emailUsername)) {
       setProfileError('Please enter a valid email address.');
       return;
@@ -81,7 +88,19 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
       return;
     }
     setProfileError(null);
-    setSaveMessage('Profile preferences saved.');
+    setIsSavingProfile(true);
+    try {
+      const updatedUser = await authService.updateProfile({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+      });
+      useAuthStore.getState().setUser(updatedUser);
+      setSaveMessage('Profile updated successfully.');
+    } catch {
+      setProfileError('Failed to update profile. Please try again.');
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   useEffect(() => {
@@ -89,14 +108,14 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.altKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        handleSave();
+        void handleSave();
       } else if (e.key === 'Escape') {
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  });
 
   if (!isOpen) return null;
 
@@ -288,10 +307,11 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
         <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 rounded-b-lg">
           <button
             type="button"
-            onClick={handleSave}
-            className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+            disabled={isSavingProfile}
+            onClick={() => void handleSave()}
+            className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
           >
-            SAVE [Alt+S]
+            {isSavingProfile ? 'SAVING...' : 'SAVE [Alt+S]'}
           </button>
           <button
             type="button"

@@ -17,9 +17,11 @@ import {
   verifyRefreshToken,
 } from '../utils/jwt';
 import { toPublicUser } from '../utils/userMapper';
+import { invalidateAuthUserCache } from '../middleware/auth.middleware';
 import {
   LoginInput,
   ResetPasswordInput,
+  UpdateProfileInput,
 } from '../validators/auth.validator';
 import { mailService } from './mail.service';
 import { tenantService } from './tenant.service';
@@ -175,6 +177,23 @@ class AuthService {
     }
 
     return toPublicUser(user);
+  }
+
+  async updateProfile(
+    userId: string,
+    input: UpdateProfileInput
+  ): Promise<PublicUser> {
+    const fullName = [input.firstName.trim(), input.lastName.trim()]
+      .filter(Boolean)
+      .join(' ');
+
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: { name: fullName },
+    });
+
+    invalidateAuthUserCache(userId);
+    return toPublicUser(updated);
   }
 
   async requestPasswordReset(email: string, rawDomain: string): Promise<void> {

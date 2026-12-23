@@ -11,6 +11,7 @@ import {
   ForgotPasswordInput,
   LoginInput,
   ResetPasswordInput,
+  UpdateProfileInput,
 } from '../validators/auth.validator';
 
 function extractTenantDomain(req: Request): string {
@@ -109,6 +110,29 @@ export class AuthController {
         success: true,
         message: 'Authenticated user retrieved',
         data: { user: currentUser },
+      };
+      res.status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateProfile(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+
+      const body = req.body as UpdateProfileInput;
+      const updatedUser = await authService.updateProfile(req.user.id, body);
+      const response: ApiSuccessResponse<{ user: PublicUser }> = {
+        success: true,
+        message: 'Profile updated successfully',
+        data: { user: updatedUser },
       };
       res.status(200).json(response);
     } catch (error) {

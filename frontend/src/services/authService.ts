@@ -44,6 +44,17 @@ export const authService = {
     return response.data.data.user;
   },
 
+  async updateProfile(payload: {
+    firstName: string;
+    lastName: string;
+  }): Promise<User> {
+    const response = await apiClient.patch<ApiSuccessResponse<{ user: User }>>(
+      '/auth/me',
+      payload
+    );
+    return response.data.data.user;
+  },
+
   async forgotPassword(payload: ForgotPasswordPayload): Promise<string> {
     const response = await apiClient.post<ApiSuccessResponse<null>>(
       '/auth/forgot-password',

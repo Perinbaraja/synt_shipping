@@ -32,6 +32,20 @@ export const resetPasswordSchema = z.object({
     .max(128, 'Password must not exceed 128 characters'),
 });
 
+export const updateProfileSchema = z.object({
+  firstName: z
+    .string({ required_error: 'First name is required' })
+    .trim()
+    .min(1, 'First name is required')
+    .max(80, 'First name is too long'),
+  lastName: z
+    .string()
+    .trim()
+    .max(80, 'Last name is too long')
+    .default(''),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

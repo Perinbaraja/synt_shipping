@@ -376,6 +376,31 @@ export const swaggerSpec = {
           },
         },
       },
+      patch: {
+        tags: ['Authentication'],
+        summary: 'Update current user profile (first and last name)',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['firstName'],
+                properties: {
+                  firstName: { type: 'string', example: 'Perinba' },
+                  lastName: { type: 'string', example: 'Raja' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'Profile updated successfully' },
+          '400': { description: 'Validation error' },
+          '401': { description: 'Unauthorized' },
+        },
+      },
     },
     '/auth/forgot-password': {
       post: {

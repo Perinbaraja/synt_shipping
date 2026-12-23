@@ -10,6 +10,10 @@ import { PublicUser } from '../types/auth.types';
 const AUTH_USER_CACHE_TTL_MS = 60_000;
 const authUserCache = new Map<string, { user: PublicUser; expiresAt: number }>();
 
+export function invalidateAuthUserCache(userId: string): void {
+  authUserCache.delete(userId);
+}
+
 async function getCachedActiveUser(userId: string): Promise<PublicUser | null> {
   const now = Date.now();
   const cached = authUserCache.get(userId);

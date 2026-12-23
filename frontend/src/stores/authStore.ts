@@ -7,6 +7,7 @@ interface AuthStoreState {
   isAuthenticated: boolean;
   isInitializing: boolean;
   setSession: (user: User, accessToken: string) => void;
+  setUser: (user: User) => void;
   clearSession: () => void;
   setInitializing: (value: boolean) => void;
 }
@@ -27,6 +28,10 @@ export const useAuthStore = create<AuthStoreState>((set) => ({
       isAuthenticated: true,
       isInitializing: false,
     });
+  },
+
+  setUser: (user) => {
+    set({ user });
   },
 
   clearSession: () => {
