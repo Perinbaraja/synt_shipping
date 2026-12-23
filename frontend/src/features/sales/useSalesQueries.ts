@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dashboardKeys } from '../../hooks/useDashboardQueries';
 import {
   CallActivityFilterParams,
   ContractFilterParams,
@@ -41,6 +42,7 @@ export function useSaveLead() {
     mutationFn: (payload: LeadCompany) => salesService.saveLead(payload),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: salesKeys.all });
+      void client.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -52,6 +54,7 @@ export function useBulkCreateLeads() {
       salesService.bulkCreateLeads(leads),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: salesKeys.all });
+      void client.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -69,6 +72,7 @@ export function useSaveEnquiry() {
     mutationFn: (payload: EnquiryRecord) => salesService.saveEnquiry(payload),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: salesKeys.all });
+      void client.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -86,6 +90,7 @@ export function useSaveQuotation() {
     mutationFn: (payload: QuotationRecord) => salesService.saveQuotation(payload),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: salesKeys.all });
+      void client.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
@@ -110,6 +115,7 @@ export function useSaveContract() {
     mutationFn: (payload: ContractRecord) => salesService.saveContract(payload),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: salesKeys.all });
+      void client.invalidateQueries({ queryKey: dashboardKeys.all });
     },
   });
 }
