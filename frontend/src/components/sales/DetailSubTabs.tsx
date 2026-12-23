@@ -88,7 +88,7 @@ export const ProgressUpdatesPanel: React.FC<ProgressUpdatesPanelProps> = ({
     onAdd({ date, callType, remarks: remarks.trim(), nextFollowupDate });
     setRemarks('');
     setNextFollowupDate('');
-    showToast('Progress update added.');
+    showToast('Progress update added successfully.');
   };
 
   return (
@@ -224,7 +224,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showToast(`Downloaded ${file.fileName}`);
+    showToast(`Downloaded "${file.fileName}".`);
   };
 
   const handleDownloadTemplate = (): void => {
@@ -237,7 +237,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
     a.download = templateName;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Downloaded ${templateName}`);
+    showToast(`Downloaded "${templateName}".`);
   };
 
   return (
@@ -304,7 +304,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
                         type="button"
                         onClick={() => {
                           onDelete(file.id);
-                          showToast(`Removed ${file.fileName}`);
+                          showToast(`Removed "${file.fileName}" from attachments.`);
                         }}
                         className="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-1 text-[10px] font-bold text-red-600 hover:bg-red-100"
                       >
@@ -342,7 +342,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
                   if (droppedFiles.length > 0) {
                     onAdd(droppedFiles);
                     setIsUploadOpen(false);
-                    showToast('Attachment(s) added.');
+                    showToast('Attachment(s) added. Click Save to keep changes.');
                   }
                 }}
                 className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-8 text-center hover:border-[var(--skin-banner)]"
@@ -366,7 +366,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
                       onAdd(selectedFiles);
                       e.target.value = '';
                       setIsUploadOpen(false);
-                      showToast('Attachment(s) added.');
+                      showToast('Attachment(s) added. Click Save to keep changes.');
                     }
                   }}
                 />

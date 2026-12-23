@@ -314,7 +314,7 @@ export const LeadCompanyList: React.FC = () => {
 
       const result = await bulkCreateMutation.mutateAsync(parsedLeads);
       setBulkUploadOpen(false);
-      showToast(`Imported ${result.count} lead company record(s) into database.`);
+      showToast(`Successfully imported ${result.count} lead company record(s).`);
     } catch (error: unknown) {
       showToast(
         getApiErrorMessage(error, 'Failed to process bulk upload file.'),

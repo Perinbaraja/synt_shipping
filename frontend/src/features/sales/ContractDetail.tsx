@@ -59,6 +59,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
   const [attachments, setAttachments] = useState<AttachmentEntry[]>(
     existing?.attachments ?? []
   );
+  const [hasSubChanges, setHasSubChanges] = useState(false);
   const [rateModalOpen, setRateModalOpen] = useState(false);
   const [newRateDesc, setNewRateDesc] = useState('');
   const [newRateUnit, setNewRateUnit] = useState('PER CNTR');
@@ -95,14 +96,18 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
       reset(existing);
       setRates(existing.rates);
       setAttachments(existing.attachments);
+      setHasSubChanges(false);
     }
   }, [existing, reset]);
 
+  const canSave = isDirty || hasSubChanges;
+
   useEffect(() => {
-    setTabDirty(tabId, isDirty);
-  }, [isDirty, tabId, setTabDirty]);
+    setTabDirty(tabId, canSave);
+  }, [canSave, tabId, setTabDirty]);
 
   const onSubmit = async (values: ContractFormValues): Promise<void> => {
+    if (!canSave) return;
     const payload: ContractRecord = {
       id: existing?.id ?? `ctr-${Date.now()}`,
       ...values,
@@ -113,8 +118,9 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
       history: existing?.history ?? [],
     };
     await saveMutation.mutateAsync(payload);
+    setHasSubChanges(false);
     setTabDirty(tabId, false);
-    showToast(`Saved Contract ${payload.contractRef}`);
+    showToast(`Contract "${payload.contractRef}" has been saved successfully.`);
 
     if (!existing) {
       reset({
@@ -133,6 +139,8 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
       setRates([]);
       setAttachments([]);
       setActiveSubTab('CONTRACT RATES');
+    } else {
+      reset(values);
     }
   };
 
@@ -143,6 +151,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
       showToast('Enter a valid charge description and positive rate.', 'error');
       return;
     }
+    setHasSubChanges(true);
     setRates((prev) => [
       ...prev,
       {
@@ -156,7 +165,7 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
     setNewRateDesc('');
     setNewRateAmount('0');
     setRateModalOpen(false);
-    showToast('Added tariff rate.');
+    showToast('Tariff rate added to contract.');
   };
 
   return (
@@ -406,11 +415,12 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
                         <td className="px-3 py-2">
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              setHasSubChanges(true);
                               setRates((prev) =>
                                 prev.filter((item) => item.id !== r.id)
-                              )
-                            }
+                              );
+                            }}
                             className="rounded p-1 text-red-600 hover:bg-red-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -430,12 +440,14 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
             attachments={attachments}
             onAdd={(files) => {
               void filesToAttachmentEntries(files).then((added) => {
+                setHasSubChanges(true);
                 setAttachments((prev) => [...added, ...prev]);
               });
             }}
-            onDelete={(id) =>
-              setAttachments((prev) => prev.filter((a) => a.id !== id))
-            }
+            onDelete={(id) => {
+              setHasSubChanges(true);
+              setAttachments((prev) => prev.filter((a) => a.id !== id));
+            }}
           />
         ) : null}
 
@@ -447,8 +459,8 @@ export const ContractDetail: React.FC<ContractDetailProps> = ({
       <div className="flex justify-end border-t border-slate-200 bg-slate-50 px-4 py-3">
         <button
           type="submit"
-          disabled={saveMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+          disabled={saveMutation.isPending || !canSave}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="h-3.5 w-3.5" />
           {saveMutation.isPending ? 'SAVING...' : 'SAVE'}

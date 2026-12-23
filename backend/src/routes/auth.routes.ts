@@ -7,6 +7,7 @@ import {
 } from '../middleware/rateLimit.middleware';
 import { validateBody } from '../middleware/validate.middleware';
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
   resetPasswordSchema,
@@ -39,6 +40,13 @@ router.patch(
   authenticate,
   validateBody(updateProfileSchema),
   (req, res, next) => authController.updateProfile(req, res, next)
+);
+
+router.post(
+  '/change-password',
+  authenticate,
+  validateBody(changePasswordSchema),
+  (req, res, next) => authController.changePassword(req, res, next)
 );
 
 router.post(

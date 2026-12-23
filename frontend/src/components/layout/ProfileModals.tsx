@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { authService } from '../../services/authService';
 import { useAuthStore } from '../../stores/authStore';
+import { useToastStore } from '../../stores/useToastStore';
 import {
   isValidEmail,
   isValidLandline,
@@ -38,6 +39,7 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
   onClose,
 }) => {
   const { user } = useAuth();
+  const showToast = useToastStore((s) => s.showToast);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [dob, setDob] = useState('');
@@ -61,30 +63,60 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
       const parts = user.name.trim().split(/\s+/);
       setFirstName(parts[0] ?? '');
       setLastName(parts.slice(1).join(' '));
+      setDob(user.dob ?? '');
       setEmailUsername(user.email);
-      setDesignation(user.role);
+      setEmailPassword('');
+      setDesignation(user.designation || user.role);
+      setLandline(user.landline ?? '');
+      setCountryCode(user.mobileCountryCode || '+91');
+      setMobileNumber(user.mobileNumber ?? '');
       setSaveMessage(null);
       setProfileError(null);
       setEmailTestStatus(null);
     }
   }, [user, isOpen]);
 
+  const initialParts = (user?.name ?? '').trim().split(/\s+/);
+  const initialFirst = initialParts[0] ?? '';
+  const initialLast = initialParts.slice(1).join(' ');
+  const hasProfileChanges = Boolean(
+    user &&
+      (firstName.trim() !== initialFirst ||
+        lastName.trim() !== initialLast ||
+        dob !== (user.dob ?? '') ||
+        designation.trim() !== (user.designation || user.role) ||
+        emailUsername.trim().toLowerCase() !== user.email.toLowerCase() ||
+        emailPassword.length > 0 ||
+        landline.trim() !== (user.landline ?? '') ||
+        countryCode !== (user.mobileCountryCode || '+91') ||
+        mobileNumber.trim() !== (user.mobileNumber ?? ''))
+  );
+
   const handleSave = async (): Promise<void> => {
+    if (!hasProfileChanges) return;
     setSaveMessage(null);
     if (!firstName.trim()) {
       setProfileError('First Name is required.');
       return;
     }
-    if (!isValidEmail(emailUsername)) {
+    if (!emailUsername.trim() || !isValidEmail(emailUsername)) {
       setProfileError('Please enter a valid email address.');
+      return;
+    }
+    if (emailPassword && emailPassword.length < 8) {
+      setProfileError('New password must be at least 8 characters long.');
       return;
     }
     if (!isValidLandline(landline)) {
       setProfileError('Landline must contain 6 to 15 digits.');
       return;
     }
-    if (!isValidMobile(mobileNumber)) {
-      setProfileError('Mobile number must contain 7 to 15 digits.');
+    if (!isValidMobile(mobileNumber, countryCode)) {
+      setProfileError(
+        countryCode === '+91'
+          ? 'Enter a valid 10-digit mobile number.'
+          : 'Mobile number must contain 7 to 15 digits.'
+      );
       return;
     }
     setProfileError(null);
@@ -93,11 +125,21 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
       const updatedUser = await authService.updateProfile({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
+        dob,
+        designation: designation.trim(),
+        email: emailUsername.trim().toLowerCase(),
+        ...(emailPassword ? { newPassword: emailPassword } : {}),
+        landline: landline.trim(),
+        mobileCountryCode: countryCode,
+        mobileNumber: mobileNumber.trim(),
       });
       useAuthStore.getState().setUser(updatedUser);
-      setSaveMessage('Profile updated successfully.');
+      setEmailPassword('');
+      setSaveMessage('Your profile details have been updated.');
+      showToast('Your profile details have been updated.');
     } catch {
-      setProfileError('Failed to update profile. Please try again.');
+      setProfileError('Failed to update profile. Please check your inputs and try again.');
+      showToast('Failed to update profile.', 'error');
     } finally {
       setIsSavingProfile(false);
     }
@@ -307,9 +349,9 @@ export const MyProfileModal: React.FC<ModalBaseProps> = ({
         <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 rounded-b-lg">
           <button
             type="button"
-            disabled={isSavingProfile}
+            disabled={isSavingProfile || !hasProfileChanges}
             onClick={() => void handleSave()}
-            className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
+            className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSavingProfile ? 'SAVING...' : 'SAVE [Alt+S]'}
           </button>
@@ -437,10 +479,12 @@ export const ChangePasswordModal: React.FC<ModalBaseProps> = ({
   isOpen,
   onClose,
 }) => {
+  const showToast = useToastStore((s) => s.showToast);
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
+  const [isChanging, setIsChanging] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: 'error' | 'success';
     text: string;
@@ -450,7 +494,7 @@ export const ChangePasswordModal: React.FC<ModalBaseProps> = ({
 
   const strength = computePasswordStrength(newPassword);
 
-  const handleSubmit = (e: React.FormEvent): void => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!oldPassword || !newPassword || !confirmPassword) {
       setFeedback({ type: 'error', text: 'All password fields are required.' });
@@ -470,10 +514,30 @@ export const ChangePasswordModal: React.FC<ModalBaseProps> = ({
       });
       return;
     }
-    setFeedback({
-      type: 'success',
-      text: 'Password change request validated. Connect to /api/v1/auth/change-password to persist.',
-    });
+    setIsChanging(true);
+    setFeedback(null);
+    try {
+      const msg = await authService.changePassword({
+        oldPassword,
+        newPassword,
+      });
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setFeedback({
+        type: 'success',
+        text: msg || 'Your password has been updated.',
+      });
+      showToast(msg || 'Your password has been updated.');
+    } catch {
+      setFeedback({
+        type: 'error',
+        text: 'Current password is incorrect or update failed.',
+      });
+      showToast('Failed to change password.', 'error');
+    } finally {
+      setIsChanging(false);
+    }
   };
 
   return (
@@ -494,7 +558,7 @@ export const ChangePasswordModal: React.FC<ModalBaseProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-5">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 p-5">
           {feedback ? (
             <div
               className={`rounded border px-3 py-2 text-xs ${
@@ -580,9 +644,10 @@ export const ChangePasswordModal: React.FC<ModalBaseProps> = ({
             </button>
             <button
               type="submit"
-              className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              disabled={isChanging}
+              className="rounded bg-[var(--skin-banner)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
             >
-              UPDATE PASSWORD
+              {isChanging ? 'UPDATING...' : 'UPDATE PASSWORD'}
             </button>
           </div>
         </form>

@@ -19,6 +19,7 @@ import {
 import { toPublicUser } from '../utils/userMapper';
 import { invalidateAuthUserCache } from '../middleware/auth.middleware';
 import {
+  ChangePasswordInput,
   LoginInput,
   ResetPasswordInput,
   UpdateProfileInput,
@@ -183,17 +184,92 @@ class AuthService {
     userId: string,
     input: UpdateProfileInput
   ): Promise<PublicUser> {
+    const existing = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+    if (!existing || !existing.isActive) {
+      throw new UnauthorizedError(
+        'User account is unavailable or inactive',
+        'ACCOUNT_INACTIVE'
+      );
+    }
+
     const fullName = [input.firstName.trim(), input.lastName.trim()]
       .filter(Boolean)
       .join(' ');
 
+    if (input.email && input.email !== existing.email) {
+      const duplicate = await prisma.user.findUnique({
+        where: {
+          tenantId_email: {
+            tenantId: existing.tenantId,
+            email: input.email,
+          },
+        },
+        select: { id: true },
+      });
+      if (duplicate && duplicate.id !== userId) {
+        throw new BadRequestError(
+          'This email address is already in use by another account.',
+          'EMAIL_ALREADY_EXISTS'
+        );
+      }
+    }
+
+    const passwordHash =
+      input.newPassword && input.newPassword.trim()
+        ? await bcrypt.hash(input.newPassword, BCRYPT_SALT_ROUNDS)
+        : undefined;
+
     const updated = await prisma.user.update({
       where: { id: userId },
-      data: { name: fullName },
+      data: {
+        name: fullName,
+        dob: input.dob,
+        designation: input.designation,
+        landline: input.landline,
+        mobileCountryCode: input.mobileCountryCode || '+91',
+        mobileNumber: input.mobileNumber,
+        ...(input.email ? { email: input.email } : {}),
+        ...(passwordHash ? { passwordHash } : {}),
+      },
     });
 
     invalidateAuthUserCache(userId);
     return toPublicUser(updated);
+  }
+
+  async changePassword(
+    userId: string,
+    input: ChangePasswordInput
+  ): Promise<void> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+    if (!user || !user.isActive) {
+      throw new UnauthorizedError(
+        'User account is unavailable or inactive',
+        'ACCOUNT_INACTIVE'
+      );
+    }
+
+    const matches = await bcrypt.compare(input.oldPassword, user.passwordHash);
+    if (!matches) {
+      throw new BadRequestError(
+        'Current password is incorrect.',
+        'INVALID_OLD_PASSWORD'
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(
+      input.newPassword,
+      BCRYPT_SALT_ROUNDS
+    );
+    await prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+    invalidateAuthUserCache(userId);
   }
 
   async requestPasswordReset(email: string, rawDomain: string): Promise<void> {

@@ -47,12 +47,30 @@ export const authService = {
   async updateProfile(payload: {
     firstName: string;
     lastName: string;
+    dob?: string;
+    designation?: string;
+    email?: string;
+    newPassword?: string;
+    landline?: string;
+    mobileCountryCode?: string;
+    mobileNumber?: string;
   }): Promise<User> {
     const response = await apiClient.patch<ApiSuccessResponse<{ user: User }>>(
       '/auth/me',
       payload
     );
     return response.data.data.user;
+  },
+
+  async changePassword(payload: {
+    oldPassword: string;
+    newPassword: string;
+  }): Promise<string> {
+    const response = await apiClient.post<ApiSuccessResponse<null>>(
+      '/auth/change-password',
+      payload
+    );
+    return response.data.message;
   },
 
   async forgotPassword(payload: ForgotPasswordPayload): Promise<string> {

@@ -109,6 +109,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
   const [attachments, setAttachments] = useState<AttachmentEntry[]>(
     existing?.attachments ?? []
   );
+  const [hasSubChanges, setHasSubChanges] = useState(false);
 
   const {
     register,
@@ -166,12 +167,15 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
       setChargeLines(existing.chargeLines);
       setProgressUpdates(existing.progressUpdates);
       setAttachments(existing.attachments);
+      setHasSubChanges(false);
     }
   }, [existing, reset]);
 
+  const canSave = isDirty || hasSubChanges;
+
   useEffect(() => {
-    setTabDirty(tabId, isDirty);
-  }, [isDirty, tabId, setTabDirty]);
+    setTabDirty(tabId, canSave);
+  }, [canSave, tabId, setTabDirty]);
 
   const totalsByCurrency = useMemo(() => {
     const map: Record<
@@ -196,6 +200,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
     key: K,
     val: QuotationChargeLine[K]
   ): void => {
+    setHasSubChanges(true);
     setChargeLines((prev) =>
       prev.map((l) => (l.id === id ? { ...l, [key]: val } : l))
     );
@@ -219,6 +224,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
   };
 
   const onSubmit = async (values: QuotationFormValues): Promise<void> => {
+    if (!canSave) return;
     const payload: QuotationRecord = {
       id: existing?.id ?? `qtn-${Date.now()}`,
       ...values,
@@ -229,8 +235,9 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
       history: existing?.history ?? [],
     };
     await saveMutation.mutateAsync(payload);
+    setHasSubChanges(false);
     setTabDirty(tabId, false);
-    showToast(`Saved Quotation ${payload.quotationNo}`);
+    showToast(`Quotation "${payload.quotationNo}" has been saved successfully.`);
 
     if (!existing) {
       reset({
@@ -283,6 +290,8 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
       setProgressUpdates([]);
       setAttachments([]);
       setActiveSubTab('QUOTATION MAIN');
+    } else {
+      reset(values);
     }
   };
 
@@ -795,7 +804,8 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                 </h3>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setHasSubChanges(true);
                     setChargeLines((prev) => [
                       ...prev,
                       {
@@ -807,8 +817,8 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                         rate: 0,
                         taxPercent: 18,
                       },
-                    ])
-                  }
+                    ]);
+                  }}
                   className="inline-flex items-center gap-1 rounded-lg bg-[var(--skin-banner)] px-3 py-1.5 text-xs font-bold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -839,11 +849,12 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
                           <td className="px-2 py-1.5">
                             <button
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                setHasSubChanges(true);
                                 setChargeLines((prev) =>
                                   prev.filter((x) => x.id !== line.id)
-                                )
-                              }
+                                );
+                              }}
                               className="rounded p-1 text-red-600 hover:bg-red-50"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -979,12 +990,13 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
         {activeSubTab === 'PROGRESS UPDATES' ? (
           <ProgressUpdatesPanel
             entries={progressUpdates}
-            onAdd={(entry) =>
+            onAdd={(entry) => {
+              setHasSubChanges(true);
               setProgressUpdates((prev) => [
                 { id: `pu-${Date.now()}`, createdBy: 'ADMIN', ...entry },
                 ...prev,
-              ])
-            }
+              ]);
+            }}
           />
         ) : null}
 
@@ -993,12 +1005,14 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
             attachments={attachments}
             onAdd={(files) => {
               void filesToAttachmentEntries(files).then((added) => {
+                setHasSubChanges(true);
                 setAttachments((prev) => [...added, ...prev]);
               });
             }}
-            onDelete={(id) =>
-              setAttachments((prev) => prev.filter((a) => a.id !== id))
-            }
+            onDelete={(id) => {
+              setHasSubChanges(true);
+              setAttachments((prev) => prev.filter((a) => a.id !== id));
+            }}
           />
         ) : null}
 
@@ -1018,8 +1032,8 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
         </button>
         <button
           type="submit"
-          disabled={saveMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+          disabled={saveMutation.isPending || !canSave}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="h-3.5 w-3.5" />
           {saveMutation.isPending ? 'SAVING...' : 'SAVE'}
@@ -1033,7 +1047,7 @@ export const QuotationDetail: React.FC<QuotationDetailProps> = ({
         onAdd={(val) => {
           setCargoOptions((prev) => (prev.includes(val) ? prev : [...prev, val]));
           setValue('cargoType', val, { shouldDirty: true });
-          showToast(`Added cargo type: ${val}`);
+          showToast(`Cargo type "${val}" added to options.`);
         }}
       />
     </form>

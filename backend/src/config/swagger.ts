@@ -390,6 +390,13 @@ export const swaggerSpec = {
                 properties: {
                   firstName: { type: 'string', example: 'Perinba' },
                   lastName: { type: 'string', example: 'Raja' },
+                  dob: { type: 'string', example: '1995-05-20' },
+                  designation: { type: 'string', example: 'ADMIN' },
+                  email: { type: 'string', format: 'email', example: 'admin@synt.com' },
+                  newPassword: { type: 'string', format: 'password' },
+                  landline: { type: 'string', example: '044-22334455' },
+                  mobileCountryCode: { type: 'string', example: '+91' },
+                  mobileNumber: { type: 'string', example: '9876543210' },
                 },
               },
             },
@@ -398,6 +405,33 @@ export const swaggerSpec = {
         responses: {
           '200': { description: 'Profile updated successfully' },
           '400': { description: 'Validation error' },
+          '401': { description: 'Unauthorized' },
+        },
+      },
+    },
+    '/auth/change-password': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Change password for authenticated user',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['oldPassword', 'newPassword'],
+                properties: {
+                  oldPassword: { type: 'string', format: 'password' },
+                  newPassword: { type: 'string', format: 'password', minLength: 8 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'Password changed successfully' },
+          '400': { description: 'Incorrect old password or validation error' },
           '401': { description: 'Unauthorized' },
         },
       },

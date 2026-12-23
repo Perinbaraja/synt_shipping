@@ -43,9 +43,38 @@ export const updateProfileSchema = z.object({
     .trim()
     .max(80, 'Last name is too long')
     .default(''),
+  dob: z.string().trim().max(30).default(''),
+  designation: z.string().trim().max(80).default(''),
+  email: z
+    .string()
+    .trim()
+    .email('Please enter a valid email address')
+    .transform((v) => v.toLowerCase())
+    .optional(),
+  newPassword: z
+    .string()
+    .refine(
+      (v) => !v || v.length >= 8,
+      'Password must be at least 8 characters long'
+    )
+    .optional(),
+  landline: z.string().trim().max(30).default(''),
+  mobileCountryCode: z.string().trim().max(10).default('+91'),
+  mobileNumber: z.string().trim().max(30).default(''),
+});
+
+export const changePasswordSchema = z.object({
+  oldPassword: z
+    .string({ required_error: 'Old password is required' })
+    .min(1, 'Old password is required'),
+  newPassword: z
+    .string({ required_error: 'New password is required' })
+    .min(8, 'New password must be at least 8 characters long')
+    .max(128, 'Password must not exceed 128 characters'),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

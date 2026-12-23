@@ -95,6 +95,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
   const [attachments, setAttachments] = useState<AttachmentEntry[]>(
     existingLead?.attachments ?? []
   );
+  const [hasSubChanges, setHasSubChanges] = useState(false);
 
   const {
     register,
@@ -146,14 +147,18 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
       setContacts(existingLead.contacts);
       setProgressUpdates(existingLead.progressUpdates);
       setAttachments(existingLead.attachments);
+      setHasSubChanges(false);
     }
   }, [existingLead, reset]);
 
+  const canSave = isDirty || hasSubChanges;
+
   useEffect(() => {
-    setTabDirty(tabId, isDirty);
-  }, [isDirty, tabId, setTabDirty]);
+    setTabDirty(tabId, canSave);
+  }, [canSave, tabId, setTabDirty]);
 
   const onSubmit = async (values: LeadFormValues): Promise<void> => {
+    if (!canSave) return;
     for (let i = 0; i < contacts.length; i += 1) {
       const contact = contacts[i];
       if (!contact) continue;
@@ -203,8 +208,9 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
     };
 
     await saveLeadMutation.mutateAsync(payload);
+    setHasSubChanges(false);
     setTabDirty(tabId, false);
-    showToast(`Saved Lead Company: ${payload.companyName}`);
+    showToast(`Lead Company "${payload.companyName}" has been saved successfully.`);
 
     if (!existingLead) {
       reset({
@@ -240,10 +246,13 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
       setProgressUpdates([]);
       setAttachments([]);
       setActiveSubTab('MAIN');
+    } else {
+      reset(values);
     }
   };
 
   const addContactRow = (): void => {
+    setHasSubChanges(true);
     setContacts((prev) => [
       ...prev,
       {
@@ -265,6 +274,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
     key: K,
     val: LeadContact[K]
   ): void => {
+    setHasSubChanges(true);
     setContacts((prev) =>
       prev.map((c) => (c.id === id ? { ...c, [key]: val } : c))
     );
@@ -594,11 +604,12 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
                         <td className="px-2 py-1.5">
                           <button
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              setHasSubChanges(true);
                               setContacts((prev) =>
                                 prev.filter((row) => row.id !== c.id)
-                              )
-                            }
+                              );
+                            }}
                             className="rounded p-1 text-red-600 hover:bg-red-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -745,12 +756,13 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
         {activeSubTab === 'PROGRESS UPDATES' ? (
           <ProgressUpdatesPanel
             entries={progressUpdates}
-            onAdd={(entry) =>
+            onAdd={(entry) => {
+              setHasSubChanges(true);
               setProgressUpdates((prev) => [
                 { id: `pu-${Date.now()}`, createdBy: 'ADMIN', ...entry },
                 ...prev,
-              ])
-            }
+              ]);
+            }}
           />
         ) : null}
 
@@ -759,12 +771,14 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
             attachments={attachments}
             onAdd={(files) => {
               void filesToAttachmentEntries(files).then((added) => {
+                setHasSubChanges(true);
                 setAttachments((prev) => [...added, ...prev]);
               });
             }}
-            onDelete={(id) =>
-              setAttachments((prev) => prev.filter((a) => a.id !== id))
-            }
+            onDelete={(id) => {
+              setHasSubChanges(true);
+              setAttachments((prev) => prev.filter((a) => a.id !== id));
+            }}
           />
         ) : null}
 
@@ -785,7 +799,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) {
-                showToast(`Uploaded business card image: ${f.name}`);
+                showToast(`Business card "${f.name}" uploaded successfully.`);
               }
             }}
           />
@@ -793,8 +807,8 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
 
         <button
           type="submit"
-          disabled={saveLeadMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+          disabled={saveLeadMutation.isPending || !canSave}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="h-3.5 w-3.5" />
           {saveLeadMutation.isPending ? 'SAVING...' : 'SAVE'}
@@ -808,7 +822,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
         onAdd={(val) => {
           setCargoOptions((prev) => (prev.includes(val) ? prev : [...prev, val]));
           setValue('cargoType', val, { shouldDirty: true });
-          showToast(`Added cargo type: ${val}`);
+          showToast(`Cargo type "${val}" added to options.`);
         }}
       />
       <QuickAddModal
@@ -818,7 +832,7 @@ export const LeadCompanyDetail: React.FC<LeadCompanyDetailProps> = ({
         onAdd={(val) => {
           setSourceOptions((prev) => (prev.includes(val) ? prev : [...prev, val]));
           setValue('leadSource', val, { shouldDirty: true });
-          showToast(`Added lead source: ${val}`);
+          showToast(`Lead source "${val}" added to options.`);
         }}
       />
     </form>

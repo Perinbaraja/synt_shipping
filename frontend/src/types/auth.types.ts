@@ -5,6 +5,11 @@ export interface User {
   tenantId: string;
   name: string;
   email: string;
+  dob?: string;
+  designation?: string;
+  landline?: string;
+  mobileCountryCode?: string;
+  mobileNumber?: string;
   role: UserRole;
   isActive: boolean;
   createdAt: string;

@@ -8,6 +8,7 @@ import {
 } from '../utils/cookies';
 import { UnauthorizedError } from '../utils/errors';
 import {
+  ChangePasswordInput,
   ForgotPasswordInput,
   LoginInput,
   ResetPasswordInput,
@@ -133,6 +134,28 @@ export class AuthController {
         success: true,
         message: 'Profile updated successfully',
         data: { user: updatedUser },
+      };
+      res.status(200).json(response);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async changePassword(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      if (!req.user) {
+        throw new UnauthorizedError('Authentication required');
+      }
+      const body = req.body as ChangePasswordInput;
+      await authService.changePassword(req.user.id, body);
+      const response: ApiSuccessResponse<null> = {
+        success: true,
+        message: 'Password changed successfully',
+        data: null,
       };
       res.status(200).json(response);
     } catch (error) {

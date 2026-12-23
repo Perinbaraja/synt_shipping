@@ -21,6 +21,11 @@ model User {
   tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   name                String
   email               String
+  dob                 String               @default("")
+  designation         String               @default("")
+  landline            String               @default("")
+  mobileCountryCode   String               @default("+91") @map("mobile_country_code")
+  mobileNumber        String               @default("") @map("mobile_number")
   passwordHash        String               @map("password_hash")
   role                UserRole             @default(OPERATOR)
   isActive            Boolean              @default(true) @map("is_active")

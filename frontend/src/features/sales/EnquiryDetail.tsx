@@ -93,6 +93,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
   const [attachments, setAttachments] = useState<AttachmentEntry[]>(
     existing?.attachments ?? []
   );
+  const [hasSubChanges, setHasSubChanges] = useState(false);
 
   useEffect(() => {
     setCompanyOptions(leads.map((l) => l.companyName));
@@ -150,12 +151,15 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
       reset(existing);
       setProgressUpdates(existing.progressUpdates);
       setAttachments(existing.attachments);
+      setHasSubChanges(false);
     }
   }, [existing, reset]);
 
+  const canSave = isDirty || hasSubChanges;
+
   useEffect(() => {
-    setTabDirty(tabId, isDirty);
-  }, [isDirty, tabId, setTabDirty]);
+    setTabDirty(tabId, canSave);
+  }, [canSave, tabId, setTabDirty]);
 
   const handleCompanySelect = (selectedName: string): void => {
     setValue('company', selectedName, { shouldDirty: true });
@@ -175,6 +179,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
   };
 
   const onSubmit = async (values: EnquiryFormValues): Promise<void> => {
+    if (!canSave) return;
     const payload: EnquiryRecord = {
       id: existing?.id ?? `enq-${Date.now()}`,
       ...values,
@@ -186,8 +191,9 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
       history: existing?.history ?? [],
     };
     await saveMutation.mutateAsync(payload);
+    setHasSubChanges(false);
     setTabDirty(tabId, false);
-    showToast(`Saved Enquiry ${payload.enquiryNo}`);
+    showToast(`Enquiry "${payload.enquiryNo}" has been saved successfully.`);
 
     if (!existing) {
       reset({
@@ -228,6 +234,8 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
       setProgressUpdates([]);
       setAttachments([]);
       setActiveSubTab('ENQUIRY MAIN');
+    } else {
+      reset(values);
     }
   };
 
@@ -725,12 +733,13 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
         {activeSubTab === 'PROGRESS UPDATES' ? (
           <ProgressUpdatesPanel
             entries={progressUpdates}
-            onAdd={(entry) =>
+            onAdd={(entry) => {
+              setHasSubChanges(true);
               setProgressUpdates((prev) => [
                 { id: `pu-${Date.now()}`, createdBy: 'ADMIN', ...entry },
                 ...prev,
-              ])
-            }
+              ]);
+            }}
           />
         ) : null}
 
@@ -739,12 +748,14 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
             attachments={attachments}
             onAdd={(files) => {
               void filesToAttachmentEntries(files).then((added) => {
+                setHasSubChanges(true);
                 setAttachments((prev) => [...added, ...prev]);
               });
             }}
-            onDelete={(id) =>
-              setAttachments((prev) => prev.filter((a) => a.id !== id))
-            }
+            onDelete={(id) => {
+              setHasSubChanges(true);
+              setAttachments((prev) => prev.filter((a) => a.id !== id));
+            }}
           />
         ) : null}
 
@@ -756,8 +767,8 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
       <div className="flex justify-end border-t border-slate-200 bg-slate-50 px-4 py-3">
         <button
           type="submit"
-          disabled={saveMutation.isPending}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-60"
+          disabled={saveMutation.isPending || !canSave}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="h-3.5 w-3.5" />
           {saveMutation.isPending ? 'SAVING...' : 'SAVE'}
@@ -773,7 +784,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
             prev.includes(val) ? prev : [...prev, val]
           );
           setValue('company', val, { shouldDirty: true });
-          showToast(`Added company: ${val}`);
+          showToast(`Company "${val}" added to options.`);
         }}
       />
       <QuickAddModal
@@ -783,7 +794,7 @@ export const EnquiryDetail: React.FC<EnquiryDetailProps> = ({
         onAdd={(val) => {
           setCargoOptions((prev) => (prev.includes(val) ? prev : [...prev, val]));
           setValue('cargoType', val, { shouldDirty: true });
-          showToast(`Added cargo type: ${val}`);
+          showToast(`Cargo type "${val}" added to options.`);
         }}
       />
     </form>

@@ -134,7 +134,7 @@ export const DashboardSectionTable: React.FC<DashboardSectionTableProps> = ({
           await salesService.updateQuotationStatus(recordId, nextStatus);
           void queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
           void queryClient.invalidateQueries({ queryKey: salesKeys.all });
-          showToast(`${refNo} marked as ${nextStatus}.`);
+          showToast(`"${refNo}" has been ${nextStatus.toLowerCase()} successfully.`);
           setActionMessage(`${refNo} updated to ${nextStatus}.`);
           window.setTimeout(() => setActionMessage(null), 2500);
         } catch {
