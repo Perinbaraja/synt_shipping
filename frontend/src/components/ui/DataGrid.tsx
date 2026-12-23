@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ColumnDef,
   SortingState,
@@ -34,6 +34,10 @@ interface DataGridProps<TData> {
   emptyMessage?: string;
   showRecordCapNotice?: boolean;
   initialPageSize?: number;
+  enableRowSelection?: boolean;
+  selectedRowIds?: Record<string, boolean>;
+  onSelectionChange?: (next: Record<string, boolean>) => void;
+  getRowId?: (row: TData, index: number) => string;
 }
 
 export function DataGrid<TData>({
@@ -46,15 +50,77 @@ export function DataGrid<TData>({
   emptyMessage = 'No records found.',
   showRecordCapNotice = false,
   initialPageSize = 10,
+  enableRowSelection = false,
+  selectedRowIds = {},
+  onSelectionChange,
+  getRowId,
 }: DataGridProps<TData>): React.ReactElement {
   const showToast = useToastStore((s) => s.showToast);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
 
+  const resolveRowId = (row: TData, index: number): string => {
+    if (getRowId) return getRowId(row, index);
+    const maybeId = (row as { id?: unknown })?.id;
+    return typeof maybeId === 'string' && maybeId ? maybeId : String(index);
+  };
+
+  const allSelected =
+    enableRowSelection &&
+    data.length > 0 &&
+    data.every((item, idx) => Boolean(selectedRowIds[resolveRowId(item, idx)]));
+
+  const effectiveColumns = useMemo<ColumnDef<TData, unknown>[]>(() => {
+    if (!enableRowSelection) return columns;
+    const selectColumn: ColumnDef<TData, unknown> = {
+      id: '__select__',
+      enableSorting: false,
+      header: () => (
+        <input
+          type="checkbox"
+          aria-label="Select all rows"
+          checked={allSelected}
+          onChange={(e) => {
+            if (!onSelectionChange) return;
+            if (!e.target.checked) {
+              onSelectionChange({});
+              return;
+            }
+            const next: Record<string, boolean> = {};
+            data.forEach((item, idx) => {
+              next[resolveRowId(item, idx)] = true;
+            });
+            onSelectionChange(next);
+          }}
+          className="h-3.5 w-3.5 cursor-pointer rounded border-white/60 accent-amber-400"
+        />
+      ),
+      cell: ({ row }) => {
+        const id = resolveRowId(row.original, row.index);
+        return (
+          <input
+            type="checkbox"
+            aria-label={`Select row ${id}`}
+            checked={Boolean(selectedRowIds[id])}
+            onChange={(e) => {
+              if (!onSelectionChange) return;
+              onSelectionChange({
+                ...selectedRowIds,
+                [id]: e.target.checked,
+              });
+            }}
+            className="h-3.5 w-3.5 cursor-pointer rounded border-slate-300 accent-[var(--skin-banner)]"
+          />
+        );
+      },
+    };
+    return [selectColumn, ...columns];
+  }, [enableRowSelection, columns, allSelected, data, selectedRowIds, onSelectionChange]);
+
   const table = useReactTable({
     data,
-    columns,
+    columns: effectiveColumns,
     state: {
       sorting,
       globalFilter,
@@ -77,7 +143,14 @@ export function DataGrid<TData>({
       const record: Record<string, string> = {};
       for (const cell of row.getVisibleCells()) {
         const header = cell.column.columnDef.header;
-        if (typeof header === 'string' && header !== 'VIEW' && header !== 'DELETE') {
+        if (
+          cell.column.id !== '__select__' &&
+          typeof header === 'string' &&
+          header !== 'VIEW' &&
+          header !== 'DELETE' &&
+          header !== 'PRINT' &&
+          header !== 'UNLOCK'
+        ) {
           const val = cell.getValue();
           record[header] =
             val !== null && val !== undefined ? String(val) : '';
@@ -307,7 +380,7 @@ export function DataGrid<TData>({
             {isLoading ? (
               Array.from({ length: 4 }, (_, idx) => (
                 <tr key={idx} className="animate-pulse">
-                  {columns.map((_, cIdx) => (
+                  {effectiveColumns.map((_, cIdx) => (
                     <td key={cIdx} className="px-3 py-2.5">
                       <div className="h-3.5 rounded bg-slate-200" />
                     </td>
@@ -317,7 +390,7 @@ export function DataGrid<TData>({
             ) : isError ? (
               <tr>
                 <td
-                  colSpan={columns.length}
+                  colSpan={effectiveColumns.length}
                   className="px-4 py-8 text-center text-xs text-red-600"
                 >
                   {errorMessage}
@@ -326,7 +399,7 @@ export function DataGrid<TData>({
             ) : table.getRowModel().rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={columns.length}
+                  colSpan={effectiveColumns.length}
                   className="px-4 py-8 text-center text-xs text-slate-400"
                 >
                   {emptyMessage}

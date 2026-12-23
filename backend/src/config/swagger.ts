@@ -26,6 +26,7 @@ export const swaggerSpec = {
     { name: 'Sales - Quotations', description: 'Sales quotation & rate lines management' },
     { name: 'Sales - Call Activities', description: 'Read-only call activity reports' },
     { name: 'Sales - Contracts', description: 'Customer & vendor contracts' },
+    { name: 'Export', description: 'Export bookings, BL, AWB, consolidations, and billing' },
     { name: 'Dashboard', description: 'Operational dashboard queues' },
     { name: 'Admin', description: 'Administrative utilities & session auditing' },
   ],
@@ -884,6 +885,119 @@ export const swaggerSpec = {
           '200': { description: 'Module session audited' },
           '401': { description: 'Unauthorized' },
         },
+      },
+    },
+    '/export/bookings': {
+      get: {
+        tags: ['Export'],
+        summary: 'List export bookings',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Export bookings retrieved' } },
+      },
+      post: {
+        tags: ['Export'],
+        summary: 'Create export booking',
+        security: [{ bearerAuth: [] }],
+        responses: { '201': { description: 'Export booking created' } },
+      },
+    },
+    '/export/bookings/{id}': {
+      get: {
+        tags: ['Export'],
+        summary: 'Get export booking by ID',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Export booking retrieved' } },
+      },
+      put: {
+        tags: ['Export'],
+        summary: 'Update export booking',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Export booking updated' } },
+      },
+    },
+    '/export/bookings/{id}/clone': {
+      post: {
+        tags: ['Export'],
+        summary: 'Clone export booking',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '201': { description: 'Export booking cloned' } },
+      },
+    },
+    '/export/bls': {
+      get: {
+        tags: ['Export'],
+        summary: 'List export Bills of Lading',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Export BLs retrieved' } },
+      },
+      post: {
+        tags: ['Export'],
+        summary: 'Create export Bill of Lading',
+        security: [{ bearerAuth: [] }],
+        responses: { '201': { description: 'Export BL created' } },
+      },
+    },
+    '/export/bls/{id}/unlock': {
+      patch: {
+        tags: ['Export'],
+        summary: 'Toggle export BL unlock status',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Export BL lock status updated' } },
+      },
+    },
+    '/export/awbs': {
+      get: {
+        tags: ['Export'],
+        summary: 'List export Airway Bills',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Export AWBs retrieved' } },
+      },
+      post: {
+        tags: ['Export'],
+        summary: 'Create export Airway Bill',
+        security: [{ bearerAuth: [] }],
+        responses: { '201': { description: 'Export AWB created' } },
+      },
+    },
+    '/export/consolidations': {
+      get: {
+        tags: ['Export'],
+        summary: 'List export consolidations',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Export consolidations retrieved' } },
+      },
+      post: {
+        tags: ['Export'],
+        summary: 'Create master consolidation from selected bookings',
+        security: [{ bearerAuth: [] }],
+        responses: { '201': { description: 'Master consolidation created' } },
+      },
+    },
+    '/export/bills': {
+      get: {
+        tags: ['Export'],
+        summary: 'List export bills',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Export bills retrieved' } },
+      },
+      post: {
+        tags: ['Export'],
+        summary: 'Create export bill',
+        security: [{ bearerAuth: [] }],
+        responses: { '201': { description: 'Export bill created' } },
+      },
+    },
+    '/export/bills/{id}/unlock': {
+      patch: {
+        tags: ['Export'],
+        summary: 'Toggle export bill unlock status',
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Export bill lock status updated' } },
       },
     },
   },

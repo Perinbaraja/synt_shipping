@@ -3,6 +3,7 @@ import { swaggerSpec } from '../config/swagger';
 import { adminRouter } from './admin.routes';
 import { authRouter } from './auth.routes';
 import { dashboardRouter } from './dashboard.routes';
+import exportRouter from './export.routes';
 import { publicRouter } from './public.routes';
 import { salesRouter } from './sales.routes';
 
@@ -59,6 +60,7 @@ router.get('/docs', (req, res) => {
 router.use('/public', publicRouter);
 router.use('/auth', authRouter);
 router.use('/sales', salesRouter);
+router.use('/export', exportRouter);
 router.use('/dashboard', dashboardRouter);
 router.use('/admin', adminRouter);
 

@@ -9,6 +9,13 @@ import { LeadCompanyDetail } from '../sales/LeadCompanyDetail';
 import { LeadCompanyList } from '../sales/LeadCompanyList';
 import { QuotationDetail } from '../sales/QuotationDetail';
 import { QuotationList } from '../sales/QuotationList';
+import { ExportAwbList } from '../export/ExportAwbList';
+import { ExportBillList } from '../export/ExportBillList';
+import { ExportBlList } from '../export/ExportBlList';
+import { ExportBookingConsolidation } from '../export/ExportBookingConsolidation';
+import { ExportBookingDetail } from '../export/ExportBookingDetail';
+import { ExportBookingSearch } from '../export/ExportBookingSearch';
+import { ExportConsolSearch } from '../export/ExportConsolSearch';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { useThemeStore } from '../../stores/useThemeStore';
 import { QuickSearchResultsView } from './QuickSearchResultsView';
@@ -49,6 +56,36 @@ export const ModuleTabView: React.FC<ModuleTabViewProps> = ({ tab }) => {
       return <ContractList />;
     case 'CONTRACT_DETAIL':
       return <ContractDetail tabId={tab.id} contractId={tab.params?.id} />;
+    case 'CREATE_EXP_SEA_FCL':
+      return <ExportBookingDetail initialShipmentType="EXP_SEA_FCL" />;
+    case 'CREATE_EXP_SEA_LCL':
+      return <ExportBookingDetail initialShipmentType="EXP_SEA_LCL" />;
+    case 'CREATE_EXP_AIR':
+      return <ExportBookingDetail initialShipmentType="EXP_AIR" />;
+    case 'CREATE_EXP_OTHERS':
+      return <ExportBookingDetail initialShipmentType="EXP_OTHERS" />;
+    case 'CREATE_CC_EXP_FCL':
+      return <ExportBookingDetail initialShipmentType="CROSS_COUNTRY_EXP_FCL" />;
+    case 'CREATE_CC_EXP_LCL':
+      return <ExportBookingDetail initialShipmentType="CROSS_COUNTRY_EXP_LCL" />;
+    case 'CREATE_CC_EXP_AIR':
+      return <ExportBookingDetail initialShipmentType="CROSS_COUNTRY_EXP_AIR" />;
+    case 'EXPORT_BOOKING_DETAIL':
+      return <ExportBookingDetail bookingId={tab.params?.id} />;
+    case 'SEARCH_BOOKING_EXP':
+      return <ExportBookingSearch />;
+    case 'EXPORT_BILL_OF_LADING':
+    case 'EXP_BL_CONSOLIDATION':
+      return <ExportBlList />;
+    case 'EXPORT_AIRWAY_BILL':
+    case 'EXP_AWB_CONSOLIDATION':
+      return <ExportAwbList />;
+    case 'EXP_BOOKING_CONSOLIDATION':
+      return <ExportBookingConsolidation />;
+    case 'EXP_CONSOL_BOOKING_SEARCH':
+      return <ExportConsolSearch />;
+    case 'EXPORT_BILLING':
+      return <ExportBillList />;
     case 'QUICK_SEARCH':
     case 'DEEP_SEARCH':
       return (

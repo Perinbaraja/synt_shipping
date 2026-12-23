@@ -77,20 +77,15 @@ function flattenToMegaGroups(category: MenuItemNode): MegaGroup[] {
       continue;
     }
 
-    const leaves: MenuItemNode[] = [];
-    const collectLeaves = (node: MenuItemNode): void => {
-      if (!node.children?.length) {
-        leaves.push(node);
-      } else {
-        node.children.forEach(collectLeaves);
-      }
-    };
-    collectLeaves(child);
-    groups.push({ groupTitle: child.label, items: leaves });
+    groups.push({ groupTitle: child.label, items: child.children });
   }
 
   if (directLeaves.length > 0) {
-    groups.push({ groupTitle: 'DOCUMENTS & BILLING', items: directLeaves });
+    const insertAt = Math.min(1, groups.length);
+    groups.splice(insertAt, 0, {
+      groupTitle: 'DOCUMENTS & BILLING',
+      items: directLeaves,
+    });
   }
 
   return groups;
@@ -158,6 +153,7 @@ export const MainNavbar: React.FC = () => {
   const openTab = useTabStore((s) => s.openTab);
 
   const [activeRootId, setActiveRootId] = useState<string | null>(null);
+  const [activeSubFlyoutId, setActiveSubFlyoutId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileInitialCategory, setMobileInitialCategory] = useState<string | null>(null);
   const closeTimeoutRef = useRef<number | null>(null);
@@ -177,6 +173,9 @@ export const MainNavbar: React.FC = () => {
       window.clearTimeout(closeTimeoutRef.current);
       closeTimeoutRef.current = null;
     }
+    if (activeRootId !== id) {
+      setActiveSubFlyoutId(null);
+    }
     setActiveRootId(id);
   };
 
@@ -186,6 +185,7 @@ export const MainNavbar: React.FC = () => {
     }
     closeTimeoutRef.current = window.setTimeout(() => {
       setActiveRootId(null);
+      setActiveSubFlyoutId(null);
     }, 120);
   };
 
@@ -197,6 +197,7 @@ export const MainNavbar: React.FC = () => {
       moduleKey,
     });
     setActiveRootId(null);
+    setActiveSubFlyoutId(null);
     setOverlayOpen(false);
     setMobileMenuOpen(false);
   };
@@ -417,18 +418,72 @@ export const MainNavbar: React.FC = () => {
                       {group.groupTitle}
                     </div>
                     <ul className="space-y-1">
-                      {group.items.map((item) => (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            onClick={() => handleSelectLeaf(item)}
-                            className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-white hover:font-semibold hover:text-slate-950 hover:shadow-2xs"
+                      {group.items.map((item) => {
+                        const hasSubChildren = Boolean(item.children?.length);
+                        const isFlyoutOpen = hasSubChildren && activeSubFlyoutId === item.id;
+
+                        return (
+                          <li
+                            key={item.id}
+                            className="relative"
+                            onMouseEnter={() => {
+                              if (hasSubChildren) setActiveSubFlyoutId(item.id);
+                              else setActiveSubFlyoutId(null);
+                            }}
                           >
-                            <span>{item.label}</span>
-                            <ChevronRight className="h-3 w-3 text-slate-300" />
-                          </button>
-                        </li>
-                      ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (hasSubChildren) {
+                                  setActiveSubFlyoutId((prev) =>
+                                    prev === item.id ? null : item.id
+                                  );
+                                } else {
+                                  handleSelectLeaf(item);
+                                }
+                              }}
+                              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                                isFlyoutOpen
+                                  ? 'bg-[var(--skin-banner)] font-semibold text-white shadow-2xs'
+                                  : 'font-medium text-slate-700 hover:bg-white hover:font-semibold hover:text-slate-950 hover:shadow-2xs'
+                              }`}
+                            >
+                              <span>{item.label}</span>
+                              {hasSubChildren ? (
+                                <ChevronRight
+                                  className={`h-3 w-3 ${
+                                    isFlyoutOpen ? 'text-white' : 'text-slate-400'
+                                  }`}
+                                />
+                              ) : null}
+                            </button>
+
+                            {isFlyoutOpen && item.children ? (
+                              <div className="absolute left-full top-0 z-50 ml-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                                <div
+                                  style={{ color: skin.accentBg }}
+                                  className="mb-1.5 px-2 text-[10px] font-extrabold uppercase tracking-widest"
+                                >
+                                  {item.label}
+                                </div>
+                                <ul className="space-y-0.5">
+                                  {item.children.map((subItem) => (
+                                    <li key={subItem.id}>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSelectLeaf(subItem)}
+                                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:font-semibold hover:text-slate-950"
+                                      >
+                                        <span>{subItem.label}</span>
+                                      </button>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ) : null}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ))}

@@ -1,0 +1,66 @@
+export const EXPORT_SHIPMENT_TYPES = [
+  { value: 'EXP_SEA_FCL', label: 'EXP SEA FCL' },
+  { value: 'EXP_SEA_LCL', label: 'EXP SEA LCL' },
+  { value: 'EXP_AIR', label: 'EXP AIR' },
+  { value: 'EXP_OTHERS', label: 'EXP OTHERS' },
+  { value: 'CROSS_COUNTRY_EXP_FCL', label: 'CROSS COUNTRY EXP FCL' },
+  { value: 'CROSS_COUNTRY_EXP_LCL', label: 'CROSS COUNTRY EXP LCL' },
+  { value: 'CROSS_COUNTRY_EXP_AIR', label: 'CROSS COUNTRY EXP AIR' },
+];
+
+export const EXPORT_BOOKING_STATUSES = ['DRAFT', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
+export const BL_STATUSES = ['DRAFT_BL', 'CONFIRMED', 'RELEASED', 'CANCELLED'];
+export const AWB_STATUSES = ['DRAFT', 'CONFIRMED', 'ISSUED', 'CANCELLED'];
+export const BILL_STATUSES = ['DRAFT_BILL', 'APPROVED', 'POSTED', 'PAID', 'CANCELLED'];
+
+export const BL_TYPES = ['BL MASTER', 'HOUSE'];
+export const AWB_TYPES = ['HOUSE', 'MASTER'];
+export const CONSOL_TYPES = ['EXP_SEA_CONSOL', 'EXP_AIR_CONSOL'];
+export const CONSOL_MODES = ['CY/CY', 'CFS/CFS', 'CY/CFS', 'CFS/CY'];
+export const STUFFING_TYPES = ['FACTORY STUFFING', 'CFS STUFFING', 'DOCK STUFFING'];
+export const CARGO_TYPES = ['GENERAL CARGO', 'HAZARDOUS / DG', 'PERISHABLE', 'REEFER', 'ODC'];
+export const PACKAGE_TYPES = ['CARTONS', 'PALLETS', 'DRUMS', 'BAGS', 'CRATES', 'BALES'];
+export const WEIGHT_UNITS = ['KGS', 'MTS', 'LBS'];
+export const COMPANY_TYPES = ['SHIPPER', 'CONSIGNEE', 'OVERSEAS AGENT', 'CHA', 'LINER', 'FORWARDER'];
+export const APPLICABLE_TO_OPTIONS = ['AIRPORT', 'SEA PORT', 'CUSTOMS', 'LOCAL', 'OVERSEAS'];
+export const BILL_TYPES = ['FREIGHT BILL', 'SERVICE CHARGES BILL', 'DEBIT NOTE', 'CREDIT NOTE'];
+export const FINANCIAL_YEARS = ['2026-27', '2025-26', '2024-25'];
+export const REPORT_TEMPLATES = ['Standard Export', 'Detailed Operational', 'Summary View'];
+
+export const BOOKING_SUB_TABS = [
+  'MAIN',
+  'COMMERCIAL INVOICE',
+  'SHIPPING BILL',
+  'DESCRIPTION',
+  'CONTAINER',
+  'BL',
+  'TRANSPORT',
+  'INTERNAL DOCS',
+  'CUSTOMER_DOCS',
+  'TRANS-SHIPMENT',
+  'EMAILS',
+  'RATE',
+  'P&L',
+  'REMARKS',
+  'HISTORY',
+] as const;
+
+export const SAMPLE_VESSELS = [
+  'MSC AURORA',
+  'MAERSK SENTOSA',
+  'CMA CGM MARCO POLO',
+  'HAPAG-LLOYD EXPRESS',
+  'ONE CONTINUITY',
+];
+
+export const SAMPLE_PORTS = [
+  'INMAA - CHENNAI',
+  'INNSA - NHAVA SHEVA',
+  'INBOM - MUMBAI',
+  'LKCMB - COLOMBO',
+  'SGSIN - SINGAPORE',
+  'AEJEA - JEBEL ALI',
+  'KRPUS - BUSAN',
+  'DEHAM - HAMBURG',
+  'USLAX - LOS ANGELES',
+];

@@ -21,6 +21,11 @@ model User {
   tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   name                String
   email               String
+  mobileCountryCode   String               @default("+91") @map("mobile_country_code")
+  mobileNumber        String               @default("") @map("mobile_number")
+  landline            String               @default("")
+  designation         String               @default("")
+  dob                 String               @default("")
   passwordHash        String               @map("password_hash")
   role                UserRole             @default(OPERATOR)
   isActive            Boolean              @default(true) @map("is_active")
@@ -246,20 +251,227 @@ model Contract {
   @@map("contracts")
 }
 
+model ExportBooking {
+  id                     String   @id @default(uuid())
+  tenantId               String   @map("tenant_id")
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  shipmentType           String   @map("shipment_type")
+  bookingNo              String   @map("booking_no")
+  bookingDate            String   @map("booking_date")
+  status                 String   @default("DRAFT")
+  bookingRef             String   @default("") @map("booking_ref")
+  placeOfReceipt         String   @default("") @map("place_of_receipt")
+  originPort             String   @map("origin_port")
+  destinationPort        String   @map("destination_port")
+  placeOfDelivery        String   @default("") @map("place_of_delivery")
+  bookingParty           String   @map("booking_party")
+  salesContact           String   @default("") @map("sales_contact")
+  customerCare           String   @default("") @map("customer_care")
+
+  // Involved Parties
+  shipper                String   @default("")
+  shipperBranch          String   @default("") @map("shipper_branch")
+  shipperPo              String   @default("") @map("shipper_po")
+  consignee              String   @default("")
+  consigneeBranch        String   @default("") @map("consignee_branch")
+  consigneeRef           String   @default("") @map("consignee_ref")
+  forwarder              String   @default("")
+  forwarderInternal      Boolean  @default(false) @map("forwarder_internal")
+  forwarderRef           String   @default("") @map("forwarder_ref")
+  cha                    String   @default("")
+  chaInternal            Boolean  @default(false) @map("cha_internal")
+  chaRef                 String   @default("") @map("cha_ref")
+  transporter            String   @default("")
+  transporterRef         String   @default("") @map("transporter_ref")
+  liner                  String   @default("")
+  linerBranch            String   @default("") @map("liner_branch")
+  linerRef               String   @default("") @map("liner_ref")
+  coloader               String   @default("")
+  coloaderBranch         String   @default("") @map("coloader_branch")
+  coloaderRef            String   @default("") @map("coloader_ref")
+  notifyParty            String   @default("") @map("notify_party")
+  notifyPartyRef         String   @default("") @map("notify_party_ref")
+  overseasAgent          String   @default("") @map("overseas_agent")
+  overseasAgentRef       String   @default("") @map("overseas_agent_ref")
+  cfs                    String   @default("")
+  refBooking             String   @default("") @map("ref_booking")
+  moreParties            Boolean  @default(false) @map("more_parties")
+  icd                    Boolean  @default(false)
+
+  // Vessel/Voyage Details
+  vesselName             String   @default("") @map("vessel_name")
+  voyageNo               String   @default("") @map("voyage_no")
+  rotationNo             String   @default("") @map("rotation_no")
+  vesselCutOffDate       String   @default("") @map("vessel_cut_off_date")
+  cargoCutOffDate        String   @default("") @map("cargo_cut_off_date")
+  vesselArrival          String   @default("") @map("vessel_arrival")
+  linerBkgNo             String   @default("") @map("liner_bkg_no")
+  linerBkgDate           String   @default("") @map("liner_bkg_date")
+  agentApprovedDate      String   @default("") @map("agent_approved_date")
+
+  // Shipment Details
+  packageDetails         String   @default("") @map("package_details")
+  noOfPackages           Int      @default(0) @map("no_of_packages")
+  packageType            String   @default("") @map("package_type")
+  cargoType              String   @default("") @map("cargo_type")
+  grossWt                Float    @default(0) @map("gross_wt")
+  netWt                  Float    @default(0) @map("net_wt")
+  wtUnit                 String   @default("KGS") @map("wt_unit")
+  volumeCbm              Float    @default(0) @map("volume_cbm")
+  freightPaymentMode     String   @default("PrePaid") @map("freight_payment_mode")
+  natureOfContract       String   @default("") @map("nature_of_contract")
+  cargoReceivedDate      String   @default("") @map("cargo_received_date")
+  noOfContainer          Int      @default(0) @map("no_of_container")
+  stuffingType           String   @default("") @map("stuffing_type")
+  blType                 String   @default("") @map("bl_type")
+  consolMode             String   @default("CY/CY") @map("consol_mode")
+  consol                 Boolean  @default(false)
+  dgCargo                Boolean  @default(false) @map("dg_cargo")
+
+  // Footer & Sub-tabs
+  remarks                String   @default("")
+  commodity              String   @default("")
+  financialYear          String   @default("2026-27") @map("financial_year")
+  consolId               String?  @map("consol_id")
+  subTabData             Json     @default("{}") @map("sub_tab_data")
+  attachments            Json     @default("[]")
+  history                Json     @default("[]")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("export_bookings")
+}
+
+model ExportBillOfLading {
+  id            String   @id @default(uuid())
+  tenantId      String   @map("tenant_id")
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  blNo          String   @default("") @map("bl_no")
+  bookingNo     String   @map("booking_no")
+  shipmentType  String   @map("shipment_type")
+  bookingRef    String   @default("") @map("booking_ref")
+  blRef         String   @default("") @map("bl_ref")
+  bookingDate   String   @map("booking_date")
+  blType        String   @default("HOUSE") @map("bl_type")
+  shipper       String   @default("")
+  consignee     String   @default("")
+  containerNo   String   @default("") @map("container_no")
+  companyType   String   @default("") @map("company_type")
+  status        String   @default("DRAFT_BL")
+  unlocked      Boolean  @default(false)
+  financialYear String   @default("2026-27") @map("financial_year")
+  remarks       String   @default("")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("export_bls")
+}
+
+model ExportAirwayBill {
+  id            String   @id @default(uuid())
+  tenantId      String   @map("tenant_id")
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  awbNo         String   @default("") @map("awb_no")
+  bookingNo     String   @map("booking_no")
+  bookingRef    String   @default("") @map("booking_ref")
+  awbRef        String   @default("") @map("awb_ref")
+  bookingDate   String   @map("booking_date")
+  awbType       String   @default("HOUSE") @map("awb_type")
+  shipper       String   @default("")
+  consignee     String   @default("")
+  companyType   String   @default("") @map("company_type")
+  status        String   @default("DRAFT")
+  financialYear String   @default("2026-27") @map("financial_year")
+  remarks       String   @default("")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("export_awbs")
+}
+
+model ExportConsolidation {
+  id              String   @id @default(uuid())
+  tenantId        String   @map("tenant_id")
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  consolType      String   @map("consol_type")
+  bookingNo       String   @map("booking_no")
+  bookingDate     String   @map("booking_date")
+  bookingRef      String   @default("") @map("booking_ref")
+  houseBookingNos String[] @default([]) @map("house_booking_nos")
+  mblMawbNo       String   @default("") @map("mbl_mawb_no")
+  consolAgent     String   @default("") @map("consol_agent")
+  origin          String   @default("")
+  destination     String   @default("")
+  hblHawbNo       String   @default("") @map("hbl_hawb_no")
+  containerNo     String   @default("") @map("container_no")
+  consolMode      String   @default("CY/CY") @map("consol_mode")
+  consolRef       String   @default("") @map("consol_ref")
+  status          String   @default("CONFIRMED")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("export_consolidations")
+}
+
+model ExportBill {
+  id              String   @id @default(uuid())
+  tenantId        String   @map("tenant_id")
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  billNo          String   @default("") @map("bill_no")
+  billDate        String   @map("bill_date")
+  billTo          String   @default("") @map("bill_to")
+  billType        String   @default("FREIGHT BILL") @map("bill_type")
+  billStatus      String   @default("DRAFT_BILL") @map("bill_status")
+  unlocked        Boolean  @default(false)
+  bookingNo       String   @map("booking_no")
+  bookingRef      String   @default("") @map("booking_ref")
+  bookingDate     String   @default("") @map("booking_date")
+  shipmentType    String   @default("") @map("shipment_type")
+  companyType     String   @default("") @map("company_type")
+  applicableTo    String   @default("") @map("applicable_to")
+  containerNos    String   @default("") @map("container_nos")
+  sbNo            String   @default("") @map("sb_no")
+  beNo            String   @default("") @map("be_no")
+  hblNo           String   @default("") @map("hbl_no")
+  mblNo           String   @default("") @map("mbl_no")
+  invoiceNo       String   @default("") @map("invoice_no")
+  hawbNo          String   @default("") @map("hawb_no")
+  mawbNo          String   @default("") @map("mawb_no")
+  blAwbDetails    String   @default("") @map("bl_awb_details")
+  billCurrency    String   @default("INR") @map("bill_currency")
+  netTotalTax     Float    @default(0) @map("net_total_tax")
+  netTotalNonTax  Float    @default(0) @map("net_total_non_tax")
+  financialYear   String   @default("2026-27") @map("financial_year")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("export_bills")
+}
+
 model Tenant {
-  id           String   @id @default(uuid())
-  name         String
-  domain       String   @unique
-  logoUrl      String?  @map("logo_url")
-  faviconUrl   String?  @map("favicon_url")
-  primaryColor String   @default("#2563eb") @map("primary_color")
-  createdAt    DateTime @default(now()) @map("created_at")
-  users        User[]
-  leadCompanies LeadCompany[]
-  enquiries     Enquiry[]
-  quotations    Quotation[]
-  callActivities CallActivity[]
-  contracts     Contract[]
+  id                  String                 @id @default(uuid())
+  name                String
+  domain              String                 @unique
+  logoUrl             String?                @map("logo_url")
+  faviconUrl          String?                @map("favicon_url")
+  primaryColor        String                 @default("#2563eb") @map("primary_color")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  users               User[]
+  leadCompanies       LeadCompany[]
+  enquiries           Enquiry[]
+  quotations          Quotation[]
+  callActivities      CallActivity[]
+  contracts           Contract[]
+  exportBookings      ExportBooking[]
+  exportBls           ExportBillOfLading[]
+  exportAwbs          ExportAirwayBill[]
+  exportConsolidations ExportConsolidation[]
+  exportBills         ExportBill[]
 
   @@map("tenants")
 }
