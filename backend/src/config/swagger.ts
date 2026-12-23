@@ -662,6 +662,34 @@ export const swaggerSpec = {
         },
       },
     },
+    '/sales/quotations/{id}/status': {
+      patch: {
+        tags: ['Sales - Quotations'],
+        summary: 'Update quotation status (e.g. APPROVED, FINALIZED)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['status'],
+                properties: {
+                  status: { type: 'string', example: 'APPROVED' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'Quotation status updated' },
+          '404': { description: 'Quotation not found' },
+        },
+      },
+    },
     '/sales/call-activities': {
       get: {
         tags: ['Sales - Call Activities'],
@@ -732,6 +760,36 @@ export const swaggerSpec = {
         responses: {
           '200': { description: 'Contract updated' },
           '404': { description: 'Contract not found' },
+        },
+      },
+    },
+    '/sales/quick-search': {
+      get: {
+        tags: ['Sales - Leads'],
+        summary: 'Global quick search across Leads, Enquiries, Quotations, and Contracts',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: 'q', in: 'query', required: true, schema: { type: 'string', example: 'HRLASER' } },
+          { name: 'searchBy', in: 'query', schema: { type: 'string', example: 'Lead Company (Sales)' } },
+          { name: 'financialYear', in: 'query', schema: { type: 'string', example: '2026-27' } },
+        ],
+        responses: {
+          '200': { description: 'Quick search results retrieved' },
+          '401': { description: 'Unauthorized' },
+        },
+      },
+    },
+    '/dashboard/queues/sales': {
+      get: {
+        tags: ['Dashboard'],
+        summary: 'Batch fetch all 8 sales dashboard queues in a single request',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: 'financialYear', in: 'query', schema: { type: 'string', example: '2026-27' } },
+        ],
+        responses: {
+          '200': { description: 'All sales dashboard queues retrieved' },
+          '401': { description: 'Unauthorized' },
         },
       },
     },
