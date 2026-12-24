@@ -79,8 +79,7 @@ export const ProgressUpdatesPanel: React.FC<ProgressUpdatesPanelProps> = ({
   const [remarks, setRemarks] = useState('');
   const [nextFollowupDate, setNextFollowupDate] = useState('');
 
-  const handleSubmit = (e: React.FormEvent): void => {
-    e.preventDefault();
+  const handleAddFollowUp = (): void => {
     if (!remarks.trim()) {
       showToast('Please enter follow-up remarks.', 'error');
       return;
@@ -88,15 +87,12 @@ export const ProgressUpdatesPanel: React.FC<ProgressUpdatesPanelProps> = ({
     onAdd({ date, callType, remarks: remarks.trim(), nextFollowupDate });
     setRemarks('');
     setNextFollowupDate('');
-    showToast('Progress update added.');
+    showToast('Progress update added. Click SAVE to persist.');
   };
 
   return (
     <div className="space-y-4">
-      <form
-        onSubmit={handleSubmit}
-        className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-4"
-      >
+      <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-4">
         <div>
           <label className="mb-1 block text-[11px] font-bold uppercase text-slate-600">
             Call Date
@@ -136,7 +132,8 @@ export const ProgressUpdatesPanel: React.FC<ProgressUpdatesPanelProps> = ({
         </div>
         <div className="flex items-end">
           <button
-            type="submit"
+            type="button"
+            onClick={handleAddFollowUp}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--skin-banner)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
@@ -155,7 +152,7 @@ export const ProgressUpdatesPanel: React.FC<ProgressUpdatesPanelProps> = ({
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
           />
         </div>
-      </form>
+      </div>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full border-collapse text-left text-xs">

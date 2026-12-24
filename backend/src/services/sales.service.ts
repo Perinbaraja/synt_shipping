@@ -406,24 +406,141 @@ class SalesService {
   }
 
   async listCallActivities(tenantId: string, query: CallActivityQueryParams) {
-    const modules = parseCsvParam(query.modules);
+    const modules = parseCsvParam(query.modules).map((m) => m.toUpperCase());
+    const includeModule = (name: string): boolean =>
+      modules.length === 0 || modules.includes(name);
 
-    return prisma.callActivity.findMany({
-      where: {
-        tenantId,
-        ...(modules.length > 0 ? { module: { in: modules } } : {}),
-        ...(query.fromDate || query.toDate
-          ? {
-              callDate: {
-                ...(query.fromDate ? { gte: query.fromDate } : {}),
-                ...(query.toDate ? { lte: query.toDate } : {}),
-              },
-            }
-          : {}),
-      },
-      orderBy: { callDate: 'desc' },
-      take: MAX_LIST_RESULTS,
-    });
+    const inDateRange = (dateStr: string): boolean => {
+      if (!dateStr) return true;
+      if (query.fromDate && dateStr < query.fromDate) return false;
+      if (query.toDate && dateStr > query.toDate) return false;
+      return true;
+    };
+
+    const [tableRows, leads, enquiries, quotations] = await Promise.all([
+      prisma.callActivity.findMany({
+        where: {
+          tenantId,
+          ...(modules.length > 0 ? { module: { in: modules } } : {}),
+          ...(query.fromDate || query.toDate
+            ? {
+                callDate: {
+                  ...(query.fromDate ? { gte: query.fromDate } : {}),
+                  ...(query.toDate ? { lte: query.toDate } : {}),
+                },
+              }
+            : {}),
+        },
+        orderBy: { callDate: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      includeModule('LEAD COMPANY')
+        ? prisma.leadCompany.findMany({ where: { tenantId }, take: MAX_LIST_RESULTS })
+        : Promise.resolve([]),
+      includeModule('ENQUIRY')
+        ? prisma.enquiry.findMany({ where: { tenantId }, take: MAX_LIST_RESULTS })
+        : Promise.resolve([]),
+      includeModule('QUOTATION')
+        ? prisma.quotation.findMany({ where: { tenantId }, take: MAX_LIST_RESULTS })
+        : Promise.resolve([]),
+    ]);
+
+    const parseUpdates = (raw: unknown): Array<Record<string, unknown>> =>
+      Array.isArray(raw) ? (raw as Array<Record<string, unknown>>) : [];
+
+    const derived: typeof tableRows = [];
+
+    for (const l of leads) {
+      const contacts = Array.isArray(l.contacts)
+        ? (l.contacts as Array<Record<string, unknown>>)
+        : [];
+      const primary = contacts[0] ?? {};
+      for (const u of parseUpdates(l.progressUpdates)) {
+        const callDate = String(u.date ?? l.createdDate ?? '');
+        if (!inDateRange(callDate)) continue;
+        derived.push({
+          id: `lead-pu-${l.id}-${String(u.id ?? callDate)}`,
+          tenantId,
+          module: 'LEAD COMPANY',
+          name: l.companyName,
+          contactPerson: String(primary.name ?? ''),
+          mobile: String(primary.mobile ?? ''),
+          designation: String(primary.designation ?? ''),
+          prospect: l.prospect,
+          city: l.city,
+          country: l.country,
+          salesContact: l.salesContact,
+          callDate,
+          createdBy: String(u.createdBy ?? 'ADMIN'),
+          remarks: String(u.remarks ?? ''),
+          followType: String(u.callType ?? ''),
+          followupDate: String(u.nextFollowupDate ?? ''),
+          nextAction: String(u.callType ?? ''),
+          authorizationPerson: '',
+          createdAt: l.updatedAt,
+        });
+      }
+    }
+
+    for (const e of enquiries) {
+      for (const u of parseUpdates(e.progressUpdates)) {
+        const callDate = String(u.date ?? e.enquiryDate ?? '');
+        if (!inDateRange(callDate)) continue;
+        derived.push({
+          id: `enq-pu-${e.id}-${String(u.id ?? callDate)}`,
+          tenantId,
+          module: 'ENQUIRY',
+          name: e.company,
+          contactPerson: e.contactName,
+          mobile: e.mobile,
+          designation: e.designation,
+          prospect: '',
+          city: '',
+          country: '',
+          salesContact: e.salesContact,
+          callDate,
+          createdBy: String(u.createdBy ?? 'ADMIN'),
+          remarks: String(u.remarks ?? ''),
+          followType: String(u.callType ?? ''),
+          followupDate: String(u.nextFollowupDate ?? ''),
+          nextAction: String(u.callType ?? ''),
+          authorizationPerson: '',
+          createdAt: e.updatedAt,
+        });
+      }
+    }
+
+    for (const q of quotations) {
+      for (const u of parseUpdates(q.progressUpdates)) {
+        const callDate = String(u.date ?? q.quotationDate ?? '');
+        if (!inDateRange(callDate)) continue;
+        derived.push({
+          id: `quo-pu-${q.id}-${String(u.id ?? callDate)}`,
+          tenantId,
+          module: 'QUOTATION',
+          name: q.company,
+          contactPerson: q.contactName,
+          mobile: q.mobile,
+          designation: q.designation,
+          prospect: '',
+          city: '',
+          country: '',
+          salesContact: q.salesContact,
+          callDate,
+          createdBy: String(u.createdBy ?? 'ADMIN'),
+          remarks: String(u.remarks ?? ''),
+          followType: String(u.callType ?? ''),
+          followupDate: String(u.nextFollowupDate ?? ''),
+          nextAction: String(u.callType ?? ''),
+          authorizationPerson: '',
+          createdAt: q.updatedAt,
+        });
+      }
+    }
+
+    return [...derived, ...tableRows]
+      .sort((a, b) => b.callDate.localeCompare(a.callDate))
+      .slice(0, MAX_LIST_RESULTS);
   }
 
   async listContracts(tenantId: string, query: ContractQueryParams) {
